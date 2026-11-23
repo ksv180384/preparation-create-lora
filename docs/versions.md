@@ -6,7 +6,7 @@
 
 | Компонент | Принятая линия / исходная версия | Фиксация |
 | --- | --- | --- |
-| PHP | 8.4, исходная 8.4.27 | S01: точный образ и digest после разрешения в registry |
+| PHP | 8.5.13 | S01: точный образ и digest после разрешения в registry |
 | Laravel | 13.x | composer.lock при создании приложения S01 |
 | Composer | 2.x | точный runtime/образ в S01 |
 | Node | 24.22.3 LTS | .node-version; один runtime Vue tooling и Fastify |
@@ -27,7 +27,7 @@ Python 3.12 выбран как консервативная база CV; кон
 ## Основания (проверено 12 ноября 2026)
 
 - Laravel 13 требует PHP >=8.3: https://laravel.com/framework/docs/13.x/deployment
-- Поддержка PHP: https://www.php.net/supported-versions.php ; исходная 8.4.27: https://www.php.net/downloads.php?version=8.4
+- Поддержка PHP: https://www.php.net/supported-versions.php ; исходная 8.5.13: https://www.php.net/downloads.php?version=8.5
 - Node 24.22.3 LTS: https://nodejs.org/en/blog/release/v24.22.3
 - Vue tooling: https://vuejs.org/guide/quick-start.html
 - Vite требует Node 20.19+ / 22.12+: https://vite.dev/guide/

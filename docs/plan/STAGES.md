@@ -29,7 +29,7 @@
 - [ ] Создать структуру src/api/, src/web/, src/worker/, src/realtime/, infra/, contracts/, profiles/ из основного плана.
 - [ ] Определить lock-файлы Composer/npm/Python, правила фиксации Docker-образов, .gitignore для данных/секретов.
 - [ ] Описать одну команду старта из WSL, остановки и просмотра логов. Добавить env.example без рабочих секретов.
-- [ ] Зафиксировать локальный режим сессии и вход только через localhost:7676.
+- [ ] Зафиксировать локальный режим сессии и вход только через localhost:8800.
 - [ ] Создать реестр profile IDs со статусом unverified; universal-image-caption-v1 отдельно.
 
 Проверка: с чистыми настройками понятно, какие компоненты запускаются и где лежат данные; секреты не отслеживаются.
@@ -44,7 +44,7 @@
 Задачи:
 - [ ] Собрать общий Laravel-образ и команды api, app-worker, scheduler; подключить PostgreSQL.
 - [ ] Настроить volumes, health/readiness, зависимости старта и корректное завершение процессов.
-- [ ] Настроить gateway: публичный localhost:7676 и закрытый HTTP listener для Laravel.
+- [ ] Настроить gateway: публичный localhost:8800 и закрытый HTTP listener для Laravel.
 - [ ] Создать Vue shell с router и общей панелью состояния.
 - [ ] Создать Fastify health endpoint и Socket.IO server без бизнес-логики.
 - [ ] Создать Python worker entrypoint с конфигурацией, логированием и управляемым остановом.

@@ -1,7 +1,7 @@
 # LoRA Dataset Studio
 
 Локальная студия подготовки изображений: Vue 3 + Laravel + Python + PostgreSQL +
-Fastify/Socket.IO. Целевой адрес http://localhost:7676.
+Fastify/Socket.IO. Целевой адрес http://localhost:8800.
 Состояние: выполнена подготовка S00; приложение и Compose создаются начиная с LDS-004.
 
 ## Документы

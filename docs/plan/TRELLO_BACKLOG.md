@@ -6,7 +6,7 @@
 - [LDS-002 · S00 · Зафиксировать версии и архитектурные решения](https://trello.com/c/TXUuOA6e)
 - [LDS-003 · S00 · Подготовить структуру репозитория и правила разработки](https://trello.com/c/YBGXTvwk)
 - [LDS-004 · S01 · Поднять PostgreSQL и Laravel в Compose](https://trello.com/c/WmpkEQax)
-- [LDS-005 · S01 · Настроить gateway на localhost:7676](https://trello.com/c/78EA73z6)
+- [LDS-005 · S01 · Настроить gateway на localhost:8800](https://trello.com/c/78EA73z6)
 - [LDS-006 · S01 · Собрать оболочку Vue 3](https://trello.com/c/iHIb6o0a)
 - [LDS-007 · S01 · Подготовить Python worker и Fastify](https://trello.com/c/eVwbfy0S)
 - [LDS-008 · S01 · Добавить локальную сессию и единый формат ошибок](https://trello.com/c/0yfHmX35)
