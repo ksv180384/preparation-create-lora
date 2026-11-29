@@ -1,0 +1,11 @@
+target-version = "py312"
+line-length = 100
+indent-width = 4
+
+[lint]
+extend-select = ["I"]
+
+[format]
+quote-style = "double"
+indent-style = "space"
+line-ending = "lf"

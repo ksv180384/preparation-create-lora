@@ -9,6 +9,7 @@ Fastify/Socket.IO. Целевой адрес http://localhost:8800.
 - [План](PLAN.md), [этапы](docs/plan/STAGES.md), [прогресс](docs/plan/PROGRESS.md)
 - [Среда](docs/environment.md), [версии](docs/versions.md)
 - [Архитектура](docs/architecture/README.md), [решения](docs/decisions/README.md)
+- Структура и стиль компонентов — [Laravel API](src/api/README.md), [Vue](src/web/README.md), [Python worker](src/worker/README.md), [Fastify/Socket.IO](src/realtime/README.md)
 - [Правила разработки](CONTRIBUTING.md), [Trello](docs/plan/TRELLO_BACKLOG.md)
 
 ## Работа в WSL
