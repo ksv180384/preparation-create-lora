@@ -1,58 +1,117 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Laravel API студии LoRA-датасетов
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Laravel хранит состояние коллекций, черновиков, ревизий и заданий в PostgreSQL и отвечает за публикацию файлов. Vue работает с публичным HTTP API. Python получает задания через внутренний HTTP API и пишет результаты в каталог своей попытки. Laravel принимает результат, а Fastify доставляет браузеру уведомления о зафиксированных изменениях. Границы сервисов определены в [ADR-001–005](../../docs/decisions/README.md), устройство PHP-кода — в [ADR-006](../../docs/decisions/ADR-006-laravel-modules.md).
 
-## About Laravel
+**Состояние на 29 ноября 2026 года.** В `src/api` находится каркас Laravel 13. В [bootstrap/app.php](bootstrap/app.php) подключены [web-маршруты](routes/web.php), [консольные команды](routes/console.php) и проверка `/up`. Ниже описана **целевая структура**. Каталоги модулей, обработчики и тесты создаются вместе с соответствующими сценариями. Ход реализации ведётся в [журнале проекта](../../docs/plan/PROGRESS.md).
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## Стиль PHP-кода
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+Для PHP используем Laravel Pint с пресетом `laravel`. Настройки редактора задаёт [.editorconfig](.editorconfig), правила автоформатирования — [pint.json](pint.json).
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+- **Отступы и строки.** Один уровень вложенности — 4 пробела. Файлы сохраняем в UTF-8 с переводами строк LF, без пробелов на концах строк, с переводом строки в конце файла. На одной строке пишем одну инструкцию. Пустой строкой отделяем логические шаги, например чтение записи от проверки её версии.
+- **Длина строки.** Ориентир — 120 символов. Короткое выражение оставляем на одной строке. Если строку приходится перечитывать, переносим её раньше. Длинные литералы, например URL, сохраняем целиком. Решение о переносе принимает автор.
+- **Вызовы, сигнатуры и массивы.** При переносе пишем каждый аргумент, параметр или элемент массива на отдельной строке с дополнительным отступом. В конце списка ставим запятую. Закрывающую скобку выравниваем по началу вызова или объявления. В многострочной цепочке Eloquent оставляем начало запроса на первой строке, каждый следующий `->` ставим на новой строке с одним дополнительным отступом.
+- **Скобки и условия.** У класса и метода с однострочной сигнатурой открывающая `{` стоит на следующей строке. У многострочной сигнатуры она стоит на строке с закрывающей `)` и возвращаемым типом. У `if`, `foreach` и `while` пишем `{` на строке с закрывающей скобкой условия. Даже короткая ветка получает фигурные скобки. Сложное условие делим по смыслу, а конфликт или ошибку обрабатываем до основного действия.
+- **Имена и типы.** Имена в PHP пишем по-английски. Класс — `PascalCase` (`RenameCollection`), метод и переменная — `camelCase` (`$expectedVersion`), ключ HTTP-контракта — `snake_case` (`expected_version`). По имени должно быть видно, какая именно версия, попытка или коллекция используется. Указываем типы параметров и результата, а PHPDoc используем для дополнительной информации, например типа элементов массива.
+- **Комментарии.** Поясняем причину решения, которую трудно вывести из кода. Например, зачем при публикации повторно сверять версии после preflight. Очевидные операции достаточно назвать точно.
 
-## Learning Laravel
+Фрагмент `RenameCollection` внутри транзакции показывает, как оформить запрос, проверку и многострочный вызов. После этой проверки Action может сохранить новое имя и увеличить версию.
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+```php
+$collection = Collection::query()
+    ->lockForUpdate()
+    ->findOrFail($collectionId);
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
-
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
-
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
-
-```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+if ($collection->version !== $expectedVersion) {
+    throw new VersionConflict(
+        expectedVersion: $expectedVersion,
+        currentVersion: $collection->version,
+    );
+}
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+Из `src/api/` команда `./vendor/bin/pint --test` проверяет стиль всего API. Для форматирования одного файла передай его путь, например `./vendor/bin/pint bootstrap/app.php`. Из корня проекта через Docker ту же проверку можно выполнить командой `docker compose run --rm --no-deps pcl-php ./vendor/bin/pint --test`. При ревью отдельно проверяем имена, смысл переносов и порядок действий в методе.
 
-## Contributing
+## Как выбрать модуль
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+Выбирай модуль по результату операции. Например, публикация версии относится к Datasets, сборка ZIP этой версии — к Exports, а получение задания Python-воркером — к Processing. Все модули работают в одном приложении и одной БД.
 
-## Code of Conduct
+| Каталог в `app/Modules/` | За какие данные и правила отвечает | Примеры Actions |
+| --- | --- | --- |
+| `Library/` | Коллекции, оригиналы и их записи в библиотеке, пакеты импорта, эталоны. Здесь действуют правила повторного импорта, архива и восстановления коллекции. | `CreateCollection`, `RenameCollection`, `RestoreCollection` |
+| `Datasets/` | Черновики, состав набора, ревизии и предложения подписей, проверка перед публикацией (preflight), неизменяемые версии набора. Здесь решается, можно ли применить подпись или опубликовать снимок. | `SaveDraftCaption`, `ApplyCaptionProposal`, `PublishDraft` |
+| `Processing/` | Задания, элементы очереди, попытки, аренды ресурсов, приём и публикация артефактов. Здесь проверяются полномочия попытки и актуальность результата. | `ClaimTask`, `AcceptAttemptResult`, `PublishArtifact` |
+| `Exports/` | Физические копии опубликованной ревизии, manifest, состояние сборки папки или ZIP и восстановление экспорта из корзины. | `CreateExport`, `RestoreExport` |
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+Внутри PHP один модуль вызывает Action другого напрямую. Например, Exports читает зафиксированный состав ревизии и через операцию Processing создаёт задание на сборку. Состояние задания меняет Processing, состояние экспорта — Exports. Если обе записи нужны для успешного результата запроса, вызывающий Action объединяет их в одну транзакцию. Ссылки между сущностями, уникальность и ограничения на удаление закрепляются в БД. [Модель данных](../../docs/plan/DATA_MODEL.md)
 
-## Security Vulnerabilities
+## Карта файлов
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+Пути даны относительно `src/api/`. Пространство имён следует пути от `app/`: класс из `app/Modules/Library/Actions/RenameCollection.php` имеет имя `App\Modules\Library\Actions\RenameCollection`. Это покрывает существующее правило автозагрузки в [composer.json](composer.json).
 
-## License
+```text
+app/
+  Modules/
+    Library/                        # Пример устройства модуля
+      Actions/RenameCollection.php  # Одна операция изменения состояния
+      Models/Collection.php         # Eloquent-модель, связи и преобразования полей
+      Http/
+        Controllers/CollectionController.php
+        Requests/RenameCollectionRequest.php
+        Resources/CollectionResource.php
+      Policies/CollectionPolicy.php # Доступ владельца к коллекции
+      Queries/ListCollectionImages.php  # Галерея с фильтрами и курсором
+    Datasets/
+    Processing/
+    Exports/
+  Http/Middleware/                  # Общая для маршрутов обработка запросов
+  Support/                          # Общие механизмы, например Outbox/ и Idempotency/
+  Providers/                        # Привязки контейнера и регистрация политик при необходимости
+bootstrap/app.php                   # Регистрация маршрутов, middleware и обработчиков ошибок
+routes/
+  api.php                           # /api/* для Vue
+  internal.php                      # /internal/* для worker на внутреннем listener
+  console.php                       # Консольные точки входа и расписание
+config/                             # Конфигурация приложения и инфраструктуры
+database/
+  migrations/                       # Единая последовательность миграций всех модулей
+  factories/                        # Фабрики моделей для тестов
+  seeders/                          # Начальные и демонстрационные данные
+tests/
+  Feature/<Модуль>/                 # HTTP, PostgreSQL, взаимодействие модулей
+  Unit/<Модуль>/                    # Правила, проверяемые без HTTP и БД
+```
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+### Куда положить новый класс
+
+| Что требуется | Где разместить и что класс получает на входе |
+| --- | --- |
+| Принять HTTP-запрос | `<Модуль>/Http/Requests/` проверяет формат и обязательные поля. Политика в `Policies/` проверяет доступ к ресурсу. Контроллер в `Http/Controllers/` передаёт проверенные значения в Action и формирует ответ через `Http/Resources/`. Для служебных контроллеров используем `Http/Controllers/Internal/` модуля. |
+| Выполнить бизнес-операцию | `<Модуль>/Actions/<Глагол><Объект>.php`. Публичный метод `execute(...)` принимает типизированные аргументы и возвращает результат операции. Например, у `RenameCollection` входами служат коллекция, новое имя и ожидаемая версия. Такой же Action можно вызвать из PHP-job или Artisan без HTTP-запроса. |
+| Прочитать данные | Для чтения по ID достаточно модели и Resource. Фильтры, сортировку, курсор и переиспользуемую выборку собираем в `<Модуль>/Queries/`. Для CRUD достаточно Eloquent. |
+| Описать правило или данные операции | Предметное правило живёт у владельца данных. Возникший класс для самостоятельного правила помещаем в `<Модуль>/Rules/`, типизированный вход со связанными полями — в `<Модуль>/Data/`, предметную ошибку — в `<Модуль>/Exceptions/`. Единое преобразование ошибок в HTTP-формат подключаем в `bootstrap/app.php`. |
+| Выполнить работу в фоне | PHP-обработчик находится в `<Модуль>/Jobs/` и вызывает Action. Обработчик очереди Laravel и запись `ProcessingJobItem`, которую арендует Python, имеют разные жизненные циклы. Для повторов, аренды и завершения попытки действует [протокол worker](../../docs/plan/CONTRACTS.md). |
+| Добавить общий технический механизм | Код, уже необходимый нескольким модулям, помещаем в именованный каталог `app/Support/`, например `Outbox/` для записи и доставки событий. Правила конкретного модуля остаются рядом с его Actions. |
+
+## HTTP, транзакции и события
+
+- **Доступ.** В `bootstrap/app.php` регистрируем две группы маршрутов. Браузерная группа использует локальную сессию владельца и CSRF для изменяющих запросов. Служебная группа проверяет отдельный Bearer-токен и доступна только через внутренний listener. Эту границу обеспечивают вместе Laravel и конфигурация Nginx.
+- **Конкурентные правки.** FormRequest проверяет тип `expected_version`. Action атомарно сопоставляет его с текущей версией в PostgreSQL — условным обновлением либо чтением с блокировкой внутри транзакции. При успехе увеличивает версию. Конфликт возвращается как `409 VERSION_CONFLICT` с актуальной версией.
+- **Повтор запроса.** Для создания задания, загрузки файла и завершения попытки действуют правила `Idempotency-Key`. Повтор с тем же ключом и телом возвращает исходный ответ. Другой запрос с тем же ключом даёт `409 IDEMPOTENCY_CONFLICT`. Уникальность пары scope/key обеспечивается в БД.
+- **Уведомления.** Когда контракт предусматривает событие, Action сохраняет состояние и `OutboxEvent` в одной транзакции. После фиксации отдельный процесс Laravel отправляет событие в Fastify. При временной ошибке доставки событие остаётся доступным для повтора.
+- **Файловые результаты.** Для принятого результата попытки Laravel сначала сохраняет подтверждение приёма (receipt). PHP-обработчик проверяет файл в закрытом staging, повторно проверяет актуальность попытки и публикует файл по протоколу D7. После сбоя между перемещением файла и записью в БД Laravel сверяет receipt, запись и хеш. [Правила публикации файлов](../../docs/plan/DATA_MODEL.md)
+
+## Пример изменения от маршрута до теста
+
+Для `PATCH /api/collections/{id}` с новым именем путь начинается в `routes/api.php`. `CollectionPolicy` проверяет доступ владельца, `RenameCollectionRequest` проверяет имя и `expected_version`. Метод контроллера передаёт данные в `Library/Actions/RenameCollection.php`. После записи `CollectionResource` возвращает сохранённое имя и новую версию в формате API. В `tests/Feature/Library/RenameCollectionTest.php` отправляем две правки с одной исходной версией. Первая сохраняется, вторая получает `409`, а в БД остаётся имя из первой правки.
+
+Для `POST /api/drafts/{id}/publish` контроллер вызывает `Datasets/Actions/PublishDraft.php`. Операция повторно сверяет версии черновика и зависимостей с сохранённым preflight. При успехе Action фиксирует `DatasetRevision`, её элементы и запись outbox в одной транзакции. В `tests/Feature/Datasets/PublishDraftTest.php` меняем подпись после preflight, пробуем опубликовать набор и проверяем ответ `409`. Число ревизий и событий публикации должно остаться прежним.
+
+## Как добавлять и проверять endpoint
+
+1. Найди маршрут и его поведение в [HTTP-контракте](../../docs/plan/CONTRACTS.md), правила данных — в [модели](../../docs/plan/DATA_MODEL.md). До реализации опиши операцию в `contracts/openapi.yaml` в корне проекта, добавь примеры успеха и ошибок согласно [правилам контрактов](../../contracts/README.md).
+2. Выбери модуль-владелец, определи результат и границу транзакции. Для длительной операции согласованный ответ — `202` с `job_id`, состояние доступно через `GET /api/jobs/{id}`. Для внутренних попыток действует отдельный контракт с receipt.
+3. Добавь только файлы сценария. Если меняется схема, добавь миграцию в `database/migrations/` и проверь ограничения PostgreSQL. Для HTTP проверь форму ответа, доступ владельца и ошибки, а для записи — также состояние БД после успеха, конфликта или повтора.
+4. Из корня проекта при запущенном PHP-сервисе маршруты проверяют командой `docker compose exec -w /var/www/pcl pcl-php php artisan route:list`. Команда для тестов в настроенном тестовом окружении — `php artisan test` из `src/api/`. Каркас [phpunit.xml](phpunit.xml) по умолчанию указывает SQLite в памяти. Проверки блокировок, конкурентных записей и аренд выполняй на отдельной тестовой PostgreSQL.
+
+Этапы реализации и критерии готовности описаны в [плане работ](../../docs/plan/STAGES.md).

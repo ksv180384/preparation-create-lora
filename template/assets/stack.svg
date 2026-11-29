@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="500" height="260" viewBox="0 0 500 260" fill="none">
+<defs>
+ <linearGradient id="top" x1="91" y1="48" x2="313" y2="155" gradientUnits="userSpaceOnUse"><stop stop-color="#e3d7ff"/><stop offset=".32" stop-color="#a58af7"/><stop offset=".66" stop-color="#8466de"/><stop offset="1" stop-color="#cbbcff"/></linearGradient>
+ <linearGradient id="edge"><stop stop-color="#9a7cea"/><stop offset=".54" stop-color="#dac9ff"/><stop offset="1" stop-color="#7857c4"/></linearGradient>
+ <linearGradient id="mid" x2="1" y2="1"><stop stop-color="#9679d3"/><stop offset=".55" stop-color="#7155ba"/><stop offset="1" stop-color="#c7a8ff"/></linearGradient>
+ <linearGradient id="base" x2="1" y2="1"><stop stop-color="#392c62"/><stop offset=".5" stop-color="#5b4690"/><stop offset="1" stop-color="#a088c6"/></linearGradient>
+ <pattern id="lines" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="skewX(35) rotate(28)"><path d="M0 0V8" stroke="white" opacity=".14" stroke-width="1"/></pattern>
+ <radialGradient id="shine"><stop stop-color="#b69cff" stop-opacity=".66"/><stop offset="1" stop-color="#7850db" stop-opacity="0"/></radialGradient>
+ <path id="sheet" d="M105 69 223 17Q230 14 238 17L350 64Q360 68 350 73L233 125Q226 128 218 125L105 78Q95 74 105 69Z"/>
+ <path id="rim" d="M100 73Q100 76 105 78L218 125Q226 128 233 125L350 73Q355 71 355 68V74Q355 77 350 79L233 131Q226 134 218 131L105 84Q100 82 100 79Z"/>
+</defs>
+<ellipse cx="233" cy="182" rx="194" ry="67" fill="url(#shine)" opacity=".5"/>
+<g stroke="#c1abf6" opacity=".34" stroke-width=".8"><path d="m25 180 178 74 240-106M71 139 229 210l186-82M62 98l69-31m197 124 87-39" stroke-dasharray="3 5"/><path d="M96 189h8m-4-4v8m292-118h8m-4-4v8M339 212h8m-4-4v8M126 30h6m-3-3v6"/></g>
+<g transform="translate(12 84)"><use href="#sheet" fill="url(#base)" stroke="#af92e2"/><use href="#sheet" fill="url(#lines)"/><use href="#rim" fill="#5f478d" stroke="#ad8ed5" stroke-width=".7"/></g>
+<g transform="translate(12 55)"><use href="#sheet" fill="url(#mid)" stroke="#c1a4fd"/><use href="#sheet" fill="url(#lines)"/><use href="#rim" fill="url(#edge)" stroke="#ceaeff" stroke-width=".8"/></g>
+<g transform="translate(12 26)"><use href="#sheet" fill="url(#top)" stroke="#e9dfff" stroke-width="1.4"/><use href="#sheet" fill="url(#lines)"/><path d="m125 72 104-46 99 42-104 46z" stroke="#f1e7ff" stroke-opacity=".55"/><use href="#rim" fill="url(#edge)" stroke="#decaff" stroke-width=".8"/>
+<g stroke="white" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round" opacity=".92"><path d="m206 69 22-10 22 9-23 10z" fill="#fff" fill-opacity=".25"/><path d="m206 74 21 9 23-10m-44 15" transform="translate(0 0)"/><path d="m206 79 21 9 23-10"/></g></g>
+<g fill="#deccff"><circle cx="81" cy="92" r="2"/><circle cx="354" cy="213" r="1.7"/><circle cx="394" cy="124" r="1.5"/></g></svg>

@@ -8,3 +8,5 @@ LM Studio и ComfyUI — внешние локальные AI через ада�
 Единственный публичный listener: 127.0.0.1:8800. Внутренние маршруты не открывать браузеру.
 Сбой realtime не отменяет HTTP-сохранение; восстановление через snapshot.
 Подробные схемы: ../plan/DATA_MODEL.md и ../plan/CONTRACTS.md.
+
+Внутреннее устройство Laravel описано в [руководстве API](../../src/api/README.md). Обоснование границ модулей и роли Actions приведено в [ADR-006](../decisions/ADR-006-laravel-modules.md).
