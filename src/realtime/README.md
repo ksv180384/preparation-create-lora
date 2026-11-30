@@ -1,6 +1,6 @@
 # Realtime — доставка событий через Fastify и Socket.IO
 
-Laravel доставляет зафиксированное событие из outbox в закрытый `POST /internal/events`. Fastify проверяет запрос, Socket.IO рассылает событие подписчикам. После переподключения браузер получает актуальный снимок у Laravel. Здесь пока находятся руководство и настройки стиля. Каркас сервиса относится к S01, доставка событий — к S04. [Контракты C3 и C6](../../docs/plan/CONTRACTS.md) · [Этапы реализации](../../docs/plan/STAGES.md)
+Laravel доставляет зафиксированное событие из outbox в закрытый `POST /internal/events`. Fastify проверяет запрос, Socket.IO рассылает событие подписчикам. После переподключения браузер получает актуальный снимок у Laravel. Каркас поднимает Fastify и Socket.IO. Маршрут `/health` доступен в сети Compose. Подписки закрыты до реализации билетов на S04. [Контракты C3 и C6](../../docs/plan/CONTRACTS.md) · [Этапы реализации](../../docs/plan/STAGES.md)
 
 ## Где размещать код
 
@@ -45,4 +45,4 @@ export function canJoinRoom(
 
 ## Проверка
 
-Из `src/realtime/` запусти `npx --yes prettier@3.8.1 --check .`. Для форматирования одного файла передай `--write` и его путь. Действуют [настройки Prettier](.prettierrc.json) и [EditorConfig](../.editorconfig). При создании каркаса подключаем ESLint, проверку типов и Vitest. Плановые команды — `npm run typecheck` и `npm run test:ci`.
+Из `src/realtime/` на Node из корневого `.node-version`: `npm ci`, затем `npm run dev`. По умолчанию сервер слушает loopback на порту 3001. Для проверки выполни `npm run typecheck`, `npm run lint`, `npm run format`, `npm run test:ci`, `npm run build`. Команда `npm start` запускает собранный `dist/server.js`.

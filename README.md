@@ -2,7 +2,7 @@
 
 Локальная студия подготовки изображений: Vue 3 + Laravel + Python + PostgreSQL +
 Fastify/Socket.IO. Целевой адрес http://localhost:8800.
-Состояние: выполнена подготовка S00; приложение и Compose создаются начиная с LDS-004.
+Каркас S01 включает страницу диагностики, Laravel API, Python worker и realtime-сервис.
 
 ## Документы
 
@@ -14,31 +14,24 @@ Fastify/Socket.IO. Целевой адрес http://localhost:8800.
 
 ## Работа в WSL
 
-Открыть Ubuntu, затем:
+Из корня проекта в WSL с запущенным Docker Desktop:
 
 ```sh
-cd /home/ksv180384/projects/preparation-create-lora.local
-docker --version
-docker compose version
-docker info
-cp -n .env.example .env
+bash scripts/start
 ```
 
-.env.example не содержит рабочих секретов. На S01 сгенерировать APP_KEY и отдельные
-пароли/служебные токены; не использовать пустые значения для запуска.
+При первой установке скрипт создаёт отсутствующие локальные файлы окружения и ключ Laravel, устанавливает зависимости из lock-файлов, собирает TypeScript и применяет миграции к настроенной PostgreSQL. Для существующей БД используются её реквизиты из корневого `.env`. Для чистого запуска оставь создание этого файла скрипту либо самостоятельно задай `DB_PASSWORD`. Сервисы запускаются через [docker-compose.yml](docker-compose.yml).
 
-После появления compose.yaml на S01 команды из корня:
+Открой [LoRA Dataset Studio](http://localhost:8800). Vue запрашивает у Laravel состояние PostgreSQL и realtime. Worker проверяет готовность API через внутренний listener. LM Studio и ComfyUI для запуска каркаса не требуются.
+
 ```sh
-docker compose up -d --build
-docker compose logs -f --tail=100
-docker compose down
-docker compose exec api php artisan migrate
+docker compose ps
+docker compose logs --tail=50 pcl-php pcl-worker pcl-realtime
+docker compose stop
+docker compose up -d --wait
 ```
-Сейчас эти команды запуска приложения ещё неприменимы: compose.yaml отсутствует.
-Не использовать down -v для обычной остановки. Данные хранить в WSL, originals отдельно от attempts.
-LM Studio и ComfyUI работают на Windows, URL задаются позднее в UI. localhost внутри контейнера
-не является Windows-хостом; использовать настроенный адрес (обычно host.docker.internal)
-и проверять его из Python-контейнера.
+
+Для пересборки после изменения зависимостей или исходников повтори `bash scripts/start`. Команды разработки приведены в README компонентов. Текущий объём проверок записан в [журнале проекта](docs/plan/PROGRESS.md).
 
 ## Целевая структура
 
@@ -54,7 +47,7 @@ LM Studio и ComfyUI работают на Windows, URL задаются поз�
     profiles/       Профили подготовки датасетов
     scripts/        Команды обслуживания
     docs/           Документация
-    compose.yaml
+    docker-compose.yml
     .env.example
     README.md
 

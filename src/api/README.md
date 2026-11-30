@@ -2,7 +2,9 @@
 
 Laravel хранит состояние коллекций, черновиков, ревизий и заданий в PostgreSQL и отвечает за публикацию файлов. Vue работает с публичным HTTP API. Python получает задания через внутренний HTTP API и пишет результаты в каталог своей попытки. Laravel принимает результат, а Fastify доставляет браузеру уведомления о зафиксированных изменениях. Границы сервисов определены в [ADR-001–005](../../docs/decisions/README.md), устройство PHP-кода — в [ADR-006](../../docs/decisions/ADR-006-laravel-modules.md).
 
-**Состояние на 29 ноября 2026 года.** В `src/api` находится каркас Laravel 13. В [bootstrap/app.php](bootstrap/app.php) подключены [web-маршруты](routes/web.php), [консольные команды](routes/console.php) и проверка `/up`. Ниже описана **целевая структура**. Каталоги модулей, обработчики и тесты создаются вместе с соответствующими сценариями. Ход реализации ведётся в [журнале проекта](../../docs/plan/PROGRESS.md).
+**Каркас S01.** Работают `GET /api/bootstrap` для локальной сессии и `GET /api/health` для диагностики PostgreSQL и Fastify. Проба `/ready` доступна на внутреннем listener Nginx. Запуск всех компонентов описан в [корневом README](../../README.md). Контракт маршрутов находится в [OpenAPI](../../contracts/openapi.yaml). Для проверок из корня проекта используй `docker compose exec pcl-php php artisan test`, `docker compose exec pcl-php vendor/bin/pint --test` и `docker compose exec pcl-php vendor/bin/phpstan analyse`.
+
+Каталоги предметных модулей ниже описывают целевую структуру. [Журнал реализации](../../docs/plan/PROGRESS.md)
 
 ## Стиль PHP-кода
 

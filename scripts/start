@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+export PCL_UID="$(id -u)" PCL_GID="$(id -g)"
+cache_dir="${XDG_CACHE_HOME:-$HOME/.cache}/lora-dataset-studio"
+mkdir -p "$cache_dir/worker" "$cache_dir/composer" "$HOME/.npm"
+
+if [[ ! -f .env ]]; then
+    (umask 077; sed "s/^DB_PASSWORD=$/DB_PASSWORD=$(openssl rand -hex 32)/" .env.example > .env)
+fi
+if [[ ! -f src/api/.env ]]; then
+    (umask 077; cp src/api/.env.example src/api/.env)
+fi
+php_run=(docker compose run --rm --no-deps -e COMPOSER_ROOT_VERSION=dev-main -e HOME=/tmp -e COMPOSER_CACHE_DIR=/cache -v "$cache_dir/composer:/cache" pcl-php)
+if ! docker image inspect preparation-create-loralocal-pcl-php >/dev/null 2>&1; then
+    docker compose build pcl-php
+fi
+"${php_run[@]}" php -d default_socket_timeout=7200 /usr/local/bin/composer install --prefer-dist --no-interaction --no-progress
+if ! grep -Eq '^APP_KEY=.+[^[:space:]]' src/api/.env; then
+    "${php_run[@]}" php artisan key:generate --force
+fi
+
+node_image="node:$(cat .node-version)-bookworm-slim"
+for component in web realtime; do
+    docker run --rm --user "$(id -u):$(id -g)" -v "$HOME/.npm:/npm-cache" -e npm_config_cache=/npm-cache \
+        -v "$PWD/src/$component:/app" -w /app "$node_image" \
+        sh -ec 'npm ci --no-audit --no-fund && npm run build'
+done
+docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tools -v "$cache_dir/worker:/tools" \
+    -v "$PWD/src/worker:/app" -w /app "python:$(cat .python-version)-slim-bookworm" \
+    sh -ec '
+        if [ ! -x /tools/uv-0.9.28/bin/uv ]; then
+            python -m pip install --target /tools/uv-0.9.28 uv==0.9.28
+        fi
+        /tools/uv-0.9.28/bin/uv sync --link-mode=copy --frozen --dev
+    '
+
+docker compose up -d --wait pcl-db
+"${php_run[@]}" php artisan migrate --force
+docker compose up -d --wait

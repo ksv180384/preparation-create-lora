@@ -11,7 +11,8 @@
    Код ревью: корректность, состояния отказов, безопасность данных, понятность; замечания исправить и повторно проверить.
 9. Заглушки явно помечать. Учебное наставничество включается по запросу пользователя.
 
-Команды будущих проверок после S01: php artisan test, python -m pytest,
-npm run typecheck, npm run test:ci внутри соответствующих контейнеров.
-Сейчас manifests отсутствуют, эти команды не настроены и не выполнялись.
+Для запуска из корня проекта выполни `bash scripts/start`. Для проверки изменений используй команды из руководства компонента:
 
+- [API](src/api/README.md) — PHPUnit, Pint и Larastan.
+- [Web](src/web/README.md) и [realtime](src/realtime/README.md) — `npm run typecheck`, `npm run lint`, `npm run format`, `npm run test:ci` и `npm run build`.
+- [Worker](src/worker/README.md) — pytest и Ruff в окружении из `uv.lock`.

@@ -1,28 +1,25 @@
 # Выбор версий — LDS-002
 
-Решение от 12 ноября 2026. Это целевая матрица, не отчёт об установке.
+Целевые линии выбраны 12 ноября 2026. Фактические версии каркасов сверены 30 ноября по lock-файлам и запущенным контейнерам.
 Ранее записанные Docker 24, Node 20 и «CUDA 12.1 подтверждена» не соответствовали измерениям.
 Предыдущий рабочий текст сохранён в archive/versions-before-s00.md.
 
-| Компонент | Принятая линия / исходная версия | Фиксация |
+| Компонент | Версия | Где зафиксирована или проверена |
 | --- | --- | --- |
-| PHP | 8.5.13 | S01: точный образ и digest после разрешения в registry |
-| Laravel | 13.x | composer.lock при создании приложения S01 |
-| Composer | 2.x | точный runtime/образ в S01 |
-| Node | 24.22.3 LTS | .node-version; один runtime Vue tooling и Fastify |
-| Vue / TypeScript | 3.x / совместимая стабильная TS | package-lock.json при scaffold |
-| Vite / Router / Pinia | совместимые с Vue 3 и Node 24 | проверить peerDependencies, зафиксировать package-lock |
-| Fastify / Socket.IO | 5.x / 4.x | server/client Socket.IO одной линии; npm lock |
-| Python | 3.12.16 | .python-version; CPU worker сначала |
-| PostgreSQL | 17.x | S01: актуальный patch и digest образа |
-| Nginx | стабильная поддерживаемая линия | S01: exact tag/digest |
+| PHP | 8.5.13 | `infra/docker/php.dockerfile` |
+| Laravel | 13.43.0 | `src/api/composer.lock` |
+| Composer | 2.11.2 в проверенном образе | `composer --version` внутри `pcl-php`. Dockerfile выбирает линию 2.x. |
+| Node | 24.22.3 LTS | `.node-version`, образ realtime в Compose |
+| Vue / TypeScript | 3.5.46 / 5.9.3 | `src/web/package-lock.json` |
+| Vite / Router / Pinia | 7.3.8 / 4.6.5 / 3.0.4 | `src/web/package-lock.json` |
+| Fastify / Socket.IO | 5.12.8 / 4.8.4 | `src/realtime/package-lock.json`, клиент тестов Socket.IO 4.8.4 |
+| Python | 3.12.16 | `.python-version`, образ worker в Compose, зависимости в `src/worker/uv.lock` |
+| PostgreSQL | 17.12 | Образ и digest в `docker-compose.yml` |
+| Nginx | 1.30.7 | Версия проверена через `nginx -v`, digest в `docker-compose.yml` |
 | PyTorch / CUDA runtime / CV | не выбраны | S08: матрица конкретной модели и реальная GPU-проба |
 | LM Studio / ComfyUI | внешний установленный runtime | версии/workflow фиксировать при интеграции |
 
-Не выдумывать lock-файлы и digest до разрешения зависимостей. На S00 зафиксированы линии
-совместимости; установка, точные транзитивные версии и проверка контейнеров входят в S01.
-Нельзя выдавать совместимость по документации за успешную сборку всех библиотек.
-Python 3.12 выбран как консервативная база CV; конкретный inference пакет проверяется отдельно.
+Python 3.12 используется для CPU-каркаса. Совместимость пакетов inference и GPU проверяется на этапе S08.
 
 ## Основания (проверено 12 ноября 2026)
 
