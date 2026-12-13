@@ -1,0 +1,16 @@
+name: CPU checks
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: bash scripts/start
+      - run: bash scripts/check
+      - if: always()
+        run: docker compose down

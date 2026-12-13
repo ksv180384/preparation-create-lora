@@ -1,0 +1,103 @@
+{
+  "type": "object",
+  "required": [
+    "profile_id",
+    "revision",
+    "task_kind",
+    "family",
+    "training_checkpoint",
+    "inference_checkpoint",
+    "trainer",
+    "status",
+    "verified_at",
+    "sources",
+    "allowed_formats",
+    "resolutions",
+    "dimension_multiple",
+    "resize_policy",
+    "crop_policy",
+    "upscale_policy",
+    "alpha_policy",
+    "caption_policy",
+    "config_template_revision",
+    "validation_evidence"
+  ],
+  "properties": {
+    "profile_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$"
+    },
+    "revision": {
+      "type": "string",
+      "pattern": "^[1-9][0-9]*$"
+    },
+    "status": {
+      "enum": [
+        "unverified",
+        "experimental",
+        "verified",
+        "unsupported"
+      ]
+    },
+    "dimension_multiple": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1
+    },
+    "resolutions": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 1
+      }
+    },
+    "sources": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "format": "uri"
+      }
+    },
+    "training_checkpoint": {
+      "$ref": "#/$defs/checkpoint"
+    },
+    "inference_checkpoint": {
+      "$ref": "#/$defs/checkpoint"
+    },
+    "trainer": {
+      "type": [
+        "object",
+        "null"
+      ]
+    },
+    "validation_evidence": {
+      "type": "array"
+    }
+  },
+  "$defs": {
+    "checkpoint": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "required": [
+        "repo",
+        "revision"
+      ],
+      "properties": {
+        "repo": {
+          "type": "string"
+        },
+        "revision": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[a-f0-9]{40}$"
+        }
+      }
+    }
+  }
+}

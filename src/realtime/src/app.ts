@@ -1,12 +1,19 @@
 import Fastify from 'fastify'
 import { Server } from 'socket.io'
 
-export function createApp(logger = false) {
-  const app = Fastify({ logger })
+import { registerInternalEvents } from './http/internalEvents.ts'
+
+import { registerSubscriptions } from './socket/tickets.ts'
+
+export function createApp(logger = false, ticketSecret = process.env.REALTIME_TICKET_SECRET) {
+  const app = Fastify({
+    logger,
+    ajv: { customOptions: { removeAdditional: false, coerceTypes: false } },
+  })
   const io = new Server(app.server, { serveClient: false, maxHttpBufferSize: 64 * 1024 })
 
-  // На этапе каркаса билеты ещё не выдаются. Подписки откроются вместе с их проверкой.
-  io.use((_socket, next) => next(new Error('TICKET_REQUIRED')))
+  registerSubscriptions(io, ticketSecret)
+  registerInternalEvents(app, io, process.env.REALTIME_EVENT_TOKEN)
   app.get('/health', async () => ({ status: 'ok' }))
   app.addHook('preClose', async () => {
     io.disconnectSockets(true)

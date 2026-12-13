@@ -7,6 +7,7 @@ from urllib.parse import urlsplit
 class Config:
     api_url: str
     probe_interval: int
+    api_token: str
 
     @classmethod
     def from_env(cls) -> "Config":
@@ -14,7 +15,13 @@ class Config:
         parts = urlsplit(api_url)
         if parts.scheme not in {"http", "https"} or not parts.hostname:
             raise ValueError("INTERNAL_API_URL must be an HTTP URL")
-        interval = int(os.environ.get("WORKER_PROBE_INTERVAL", "15"))
+        try:
+            interval = int(os.environ.get("WORKER_PROBE_INTERVAL", "15"))
+        except ValueError as exc:
+            raise ValueError("WORKER_PROBE_INTERVAL must be an integer") from exc
         if interval < 1:
             raise ValueError("WORKER_PROBE_INTERVAL must be positive")
-        return cls(api_url=api_url, probe_interval=interval)
+        token = os.environ.get("INTERNAL_API_TOKEN", "")
+        if not token:
+            raise ValueError("INTERNAL_API_TOKEN must be configured")
+        return cls(api_url=api_url, probe_interval=interval, api_token=token)

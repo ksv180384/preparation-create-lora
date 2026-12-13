@@ -1,0 +1,699 @@
+[
+  {
+    "id": "astronaut",
+    "domain": "photo",
+    "truth": 1,
+    "nanodet": {
+      "weak_count": 2,
+      "count": 1,
+      "confidence": 0.58033,
+      "state": "detected",
+      "boxes": [
+        {
+          "box": [
+            0.02452,
+            0.0499,
+            0.70962,
+            0.85346
+          ],
+          "confidence": 0.58033
+        }
+      ],
+      "backend": "cpu"
+    },
+    "hog": [
+      [
+        0.60625,
+        0.6479166666666667,
+        0.7458333333333333,
+        0.925
+      ]
+    ],
+    "errors": {
+      "nanodet": {
+        "missed": 0,
+        "false": 0
+      },
+      "hog": {
+        "missed": 1,
+        "false": 1
+      }
+    },
+    "nanodet_ms": 117.1,
+    "hog_ms": 32.3
+  },
+  {
+    "id": "camera",
+    "domain": "photo",
+    "truth": 1,
+    "nanodet": {
+      "weak_count": 3,
+      "count": 1,
+      "confidence": 0.80139,
+      "state": "detected",
+      "boxes": [
+        {
+          "box": [
+            0.0237,
+            0.16309,
+            0.6012,
+            0.95308
+          ],
+          "confidence": 0.80139
+        }
+      ],
+      "backend": "cpu"
+    },
+    "hog": [],
+    "errors": {
+      "nanodet": {
+        "missed": 0,
+        "false": 0
+      },
+      "hog": {
+        "missed": 1,
+        "false": 0
+      }
+    },
+    "nanodet_ms": 85.8,
+    "hog_ms": 30.6
+  },
+  {
+    "id": "crew",
+    "domain": "photo",
+    "truth": 3,
+    "nanodet": {
+      "weak_count": 1,
+      "count": 3,
+      "confidence": 0.5678,
+      "state": "detected",
+      "boxes": [
+        {
+          "box": [
+            0.60837,
+            0.37512,
+            0.88757,
+            0.8623
+          ],
+          "confidence": 0.62596
+        },
+        {
+          "box": [
+            0.30302,
+            0.23727,
+            0.65655,
+            0.88061
+          ],
+          "confidence": 0.61964
+        },
+        {
+          "box": [
+            0.07563,
+            0.36482,
+            0.44864,
+            0.86554
+          ],
+          "confidence": 0.5678
+        }
+      ],
+      "backend": "cpu"
+    },
+    "hog": [
+      [
+        0.40625,
+        0.5104166666666666,
+        0.6166666666666667,
+        0.9333333333333333
+      ],
+      [
+        0.6875,
+        0.44375,
+        0.94375,
+        0.95625
+      ]
+    ],
+    "errors": {
+      "nanodet": {
+        "missed": 0,
+        "false": 0
+      },
+      "hog": {
+        "missed": 2,
+        "false": 1
+      }
+    },
+    "nanodet_ms": 49.7,
+    "hog_ms": 20.0
+  },
+  {
+    "id": "wiki",
+    "domain": "anime",
+    "truth": 1,
+    "nanodet": {
+      "weak_count": 0,
+      "count": 1,
+      "confidence": 0.67593,
+      "state": "detected",
+      "boxes": [
+        {
+          "box": [
+            0.30264,
+            0.19832,
+            0.73177,
+            0.98385
+          ],
+          "confidence": 0.67593
+        }
+      ],
+      "backend": "cpu"
+    },
+    "hog": [],
+    "errors": {
+      "nanodet": {
+        "missed": 0,
+        "false": 0
+      },
+      "hog": {
+        "missed": 1,
+        "false": 0
+      }
+    },
+    "nanodet_ms": 51.2,
+    "hog_ms": 21.3
+  },
+  {
+    "id": "cesium",
+    "domain": "3d",
+    "truth": 1,
+    "nanodet": {
+      "weak_count": 0,
+      "count": null,
+      "confidence": 0.0,
+      "state": "unknown",
+      "boxes": [],
+      "backend": "cpu"
+    },
+    "hog": [],
+    "errors": {
+      "nanodet": {
+        "missed": 1,
+        "false": 0
+      },
+      "hog": {
+        "missed": 1,
+        "false": 0
+      }
+    },
+    "nanodet_ms": 70.5,
+    "hog_ms": 23.3
+  },
+  {
+    "id": "rig",
+    "domain": "3d",
+    "truth": 1,
+    "nanodet": {
+      "weak_count": 0,
+      "count": null,
+      "confidence": 0.0,
+      "state": "unknown",
+      "boxes": [],
+      "backend": "cpu"
+    },
+    "hog": [
+      [
+        0.43125,
+        0.3854166666666667,
+        0.56875,
+        0.6604166666666667
+      ]
+    ],
+    "errors": {
+      "nanodet": {
+        "missed": 1,
+        "false": 0
+      },
+      "hog": {
+        "missed": 0,
+        "false": 0
+      }
+    },
+    "nanodet_ms": 56.5,
+    "hog_ms": 29.5
+  },
+  {
+    "id": "anime-pair",
+    "domain": "anime",
+    "truth": 2,
+    "nanodet": {
+      "weak_count": 1,
+      "count": 1,
+      "confidence": 0.629,
+      "state": "detected",
+      "boxes": [
+        {
+          "box": [
+            0.561,
+            0.26485,
+            0.78304,
+            0.73249
+          ],
+          "confidence": 0.629
+        }
+      ],
+      "backend": "cpu"
+    },
+    "hog": [
+      [
+        0.13541666666666666,
+        0.33541666666666664,
+        0.3645833333333333,
+        0.79375
+      ],
+      [
+        0.55,
+        0.32708333333333334,
+        0.7833333333333333,
+        0.79375
+      ]
+    ],
+    "errors": {
+      "nanodet": {
+        "missed": 1,
+        "false": 0
+      },
+      "hog": {
+        "missed": 0,
+        "false": 0
+      }
+    },
+    "nanodet_ms": 68.8,
+    "hog_ms": 35.0
+  },
+  {
+    "id": "anime-reflection",
+    "domain": "anime",
+    "truth": 2,
+    "nanodet": {
+      "weak_count": 2,
+      "count": 2,
+      "confidence": 0.66859,
+      "state": "detected",
+      "boxes": [
+        {
+          "box": [
+            0.02316,
+            0.26756,
+            0.33726,
+            0.98096
+          ],
+          "confidence": 0.67836
+        },
+        {
+          "box": [
+            0.5881,
+            0.19436,
+            0.90867,
+            0.96644
+          ],
+          "confidence": 0.66859
+        }
+      ],
+      "backend": "cpu"
+    },
+    "hog": [
+      [
+        0.7520833333333333,
+        0.2708333333333333,
+        0.9020833333333333,
+        0.5729166666666666
+      ],
+      [
+        0.16041666666666668,
+        0.6458333333333334,
+        0.3020833333333333,
+        0.93125
+      ],
+      [
+        0.035416666666666666,
+        0.2875,
+        0.175,
+        0.5645833333333333
+      ],
+      [
+        0.68125,
+        0.6625,
+        0.8333333333333334,
+        0.9666666666666667
+      ]
+    ],
+    "errors": {
+      "nanodet": {
+        "missed": 0,
+        "false": 0
+      },
+      "hog": {
+        "missed": 2,
+        "false": 4
+      }
+    },
+    "nanodet_ms": 57.8,
+    "hog_ms": 14.7
+  },
+  {
+    "id": "anime-edge",
+    "domain": "anime",
+    "truth": 1,
+    "nanodet": {
+      "weak_count": 0,
+      "count": 1,
+      "confidence": 0.64086,
+      "state": "detected",
+      "boxes": [
+        {
+          "box": [
+            0.0,
+            0.2576,
+            0.23175,
+            0.9991
+          ],
+          "confidence": 0.64086
+        }
+      ],
+      "backend": "cpu"
+    },
+    "hog": [],
+    "errors": {
+      "nanodet": {
+        "missed": 0,
+        "false": 0
+      },
+      "hog": {
+        "missed": 1,
+        "false": 0
+      }
+    },
+    "nanodet_ms": 45.1,
+    "hog_ms": 18.6
+  },
+  {
+    "id": "anime-occluded",
+    "domain": "anime",
+    "truth": 1,
+    "nanodet": {
+      "weak_count": 2,
+      "count": 1,
+      "confidence": 0.62785,
+      "state": "detected",
+      "boxes": [
+        {
+          "box": [
+            0.27714,
+            0.1641,
+            0.58529,
+            0.97912
+          ],
+          "confidence": 0.62785
+        }
+      ],
+      "backend": "cpu"
+    },
+    "hog": [
+      [
+        0.23958333333333334,
+        0.275,
+        0.3875,
+        0.56875
+      ]
+    ],
+    "errors": {
+      "nanodet": {
+        "missed": 0,
+        "false": 0
+      },
+      "hog": {
+        "missed": 1,
+        "false": 1
+      }
+    },
+    "nanodet_ms": 57.4,
+    "hog_ms": 26.1
+  },
+  {
+    "id": "render-pair",
+    "domain": "3d",
+    "truth": 2,
+    "nanodet": {
+      "weak_count": 0,
+      "count": null,
+      "confidence": 0.0,
+      "state": "unknown",
+      "boxes": [],
+      "backend": "cpu"
+    },
+    "hog": [
+      [
+        0.1125,
+        0.30416666666666664,
+        0.3541666666666667,
+        0.7895833333333333
+      ]
+    ],
+    "errors": {
+      "nanodet": {
+        "missed": 2,
+        "false": 0
+      },
+      "hog": {
+        "missed": 1,
+        "false": 0
+      }
+    },
+    "nanodet_ms": 67.8,
+    "hog_ms": 20.2
+  },
+  {
+    "id": "render-small",
+    "domain": "3d",
+    "truth": 1,
+    "nanodet": {
+      "weak_count": 1,
+      "count": null,
+      "confidence": 0.0,
+      "state": "unknown",
+      "boxes": [],
+      "backend": "cpu"
+    },
+    "hog": [],
+    "errors": {
+      "nanodet": {
+        "missed": 1,
+        "false": 0
+      },
+      "hog": {
+        "missed": 1,
+        "false": 0
+      }
+    },
+    "nanodet_ms": 63.1,
+    "hog_ms": 22.4
+  },
+  {
+    "id": "coffee",
+    "domain": "photo",
+    "truth": 0,
+    "nanodet": {
+      "weak_count": 0,
+      "count": null,
+      "confidence": 0.0,
+      "state": "unknown",
+      "boxes": [],
+      "backend": "cpu"
+    },
+    "hog": [],
+    "errors": {
+      "nanodet": {
+        "missed": 0,
+        "false": 0
+      },
+      "hog": {
+        "missed": 0,
+        "false": 0
+      }
+    },
+    "nanodet_ms": 56.8,
+    "hog_ms": 25.7
+  },
+  {
+    "id": "photo-portrait",
+    "domain": "photo",
+    "truth": 1,
+    "nanodet": {
+      "weak_count": 0,
+      "count": 1,
+      "confidence": 0.81288,
+      "state": "detected",
+      "boxes": [
+        {
+          "box": [
+            0.11367,
+            0.12609,
+            0.8215,
+            0.92052
+          ],
+          "confidence": 0.81288
+        }
+      ],
+      "backend": "cpu"
+    },
+    "hog": [
+      [
+        0.6833333333333333,
+        0.6770833333333334,
+        0.8354166666666667,
+        0.98125
+      ]
+    ],
+    "errors": {
+      "nanodet": {
+        "missed": 0,
+        "false": 0
+      },
+      "hog": {
+        "missed": 1,
+        "false": 1
+      }
+    },
+    "nanodet_ms": 54.8,
+    "hog_ms": 19.2
+  },
+  {
+    "id": "photo-collage",
+    "domain": "photo",
+    "truth": 2,
+    "nanodet": {
+      "weak_count": 1,
+      "count": 2,
+      "confidence": 0.76972,
+      "state": "detected",
+      "boxes": [
+        {
+          "box": [
+            0.51394,
+            0.3241,
+            0.8149,
+            0.73902
+          ],
+          "confidence": 0.79005
+        },
+        {
+          "box": [
+            0.00791,
+            0.26693,
+            0.34939,
+            0.74311
+          ],
+          "confidence": 0.76972
+        }
+      ],
+      "backend": "cpu"
+    },
+    "hog": [
+      [
+        0.19166666666666668,
+        0.4125,
+        0.3854166666666667,
+        0.8
+      ],
+      [
+        0.6458333333333334,
+        0.375,
+        0.85625,
+        0.7958333333333333
+      ]
+    ],
+    "errors": {
+      "nanodet": {
+        "missed": 0,
+        "false": 0
+      },
+      "hog": {
+        "missed": 1,
+        "false": 1
+      }
+    },
+    "nanodet_ms": 47.7,
+    "hog_ms": 15.4
+  },
+  {
+    "id": "model-full",
+    "domain": "3d",
+    "truth": 1,
+    "nanodet": {
+      "weak_count": 1,
+      "count": null,
+      "confidence": 0.0,
+      "state": "unknown",
+      "boxes": [],
+      "backend": "cpu"
+    },
+    "hog": [
+      [
+        0.46458333333333335,
+        0.47291666666666665,
+        0.6729166666666667,
+        0.8895833333333333
+      ],
+      [
+        0.30833333333333335,
+        0.37916666666666665,
+        0.5229166666666667,
+        0.8104166666666667
+      ]
+    ],
+    "errors": {
+      "nanodet": {
+        "missed": 1,
+        "false": 0
+      },
+      "hog": {
+        "missed": 1,
+        "false": 2
+      }
+    },
+    "nanodet_ms": 51.4,
+    "hog_ms": 19.8
+  },
+  {
+    "id": "mannequin-full",
+    "domain": "3d",
+    "truth": 1,
+    "nanodet": {
+      "weak_count": 0,
+      "count": null,
+      "confidence": 0.0,
+      "state": "unknown",
+      "boxes": [],
+      "backend": "cpu"
+    },
+    "hog": [
+      [
+        0.2916666666666667,
+        0.17708333333333334,
+        0.68125,
+        0.9583333333333334
+      ]
+    ],
+    "errors": {
+      "nanodet": {
+        "missed": 1,
+        "false": 0
+      },
+      "hog": {
+        "missed": 0,
+        "false": 0
+      }
+    },
+    "nanodet_ms": 60.0,
+    "hog_ms": 20.8
+  }
+]

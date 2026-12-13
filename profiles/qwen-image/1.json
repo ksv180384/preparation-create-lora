@@ -1,0 +1,31 @@
+{
+  "profile_id": "qwen-image",
+  "revision": "1",
+  "task_kind": "text-to-image-lora",
+  "family": "Qwen Image",
+  "training_checkpoint": {
+    "repo": "Qwen/Qwen-Image",
+    "revision": "75e0b4be04f60ec59a75f475837eced720f823b6"
+  },
+  "inference_checkpoint": {
+    "repo": "Qwen/Qwen-Image",
+    "revision": "75e0b4be04f60ec59a75f475837eced720f823b6"
+  },
+  "trainer": null,
+  "status": "unverified",
+  "verified_at": null,
+  "sources": [
+    "https://huggingface.co/Qwen/Qwen-Image"
+  ],
+  "allowed_formats": [],
+  "resolutions": [],
+  "dimension_multiple": null,
+  "resize_policy": null,
+  "crop_policy": null,
+  "upscale_policy": "never",
+  "alpha_policy": null,
+  "caption_policy": null,
+  "config_template_revision": null,
+  "validation_evidence": [],
+  "limitations": "Профиль text-to-image. Варианты Edit и Layered имеют другие входы."
+}

@@ -1,0 +1,46 @@
+{
+  "profile_id": "flux2-klein-4b",
+  "revision": "1",
+  "task_kind": "text-to-image-lora",
+  "family": "FLUX.2 Klein",
+  "training_checkpoint": {
+    "repo": "black-forest-labs/FLUX.2-klein-base-4B",
+    "revision": "a3b4f4849157f664bdbc776fd7453c2783562f4d",
+    "weights": "flux-2-klein-base-4b.safetensors"
+  },
+  "inference_checkpoint": {
+    "repo": "black-forest-labs/FLUX.2-klein-4B",
+    "revision": "e7b7dc27f91deacad38e78976d1f2b499d76a294"
+  },
+  "trainer": {
+    "name": "ostris/ai-toolkit",
+    "version_or_commit": "e811eda3e4ab1684542eafc63ad3648d8dc532d9",
+    "arch": "flux2_klein_4b"
+  },
+  "status": "unverified",
+  "verified_at": null,
+  "sources": [
+    "https://github.com/ostris/ai-toolkit/blob/e811eda3e4ab1684542eafc63ad3648d8dc532d9/extensions_built_in/diffusion_models/flux2/flux2_klein_model.py",
+    "https://github.com/ostris/ai-toolkit/blob/e811eda3e4ab1684542eafc63ad3648d8dc532d9/extensions_built_in/diffusion_models/flux2/flux2_model.py",
+    "https://huggingface.co/black-forest-labs/FLUX.2-klein-base-4B/tree/a3b4f4849157f664bdbc776fd7453c2783562f4d",
+    "https://huggingface.co/black-forest-labs/FLUX.2-klein-4B/tree/e7b7dc27f91deacad38e78976d1f2b499d76a294"
+  ],
+  "allowed_formats": [
+    "png"
+  ],
+  "resolutions": [
+    512
+  ],
+  "dimension_multiple": 16,
+  "resize_policy": "cover-bucket",
+  "crop_policy": "center",
+  "upscale_policy": "reject",
+  "alpha_policy": "opaque-only",
+  "caption_policy": "confirmed-nonempty-utf8",
+  "config_template_revision": "1",
+  "validation_evidence": [
+    "upstream-model-architecture",
+    "checkpoint-revisions",
+    "bucket-divisibility"
+  ]
+}

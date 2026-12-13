@@ -10,7 +10,7 @@ from worker.api.client import api_is_ready
 )
 def test_api_readiness(status: int, body: str, expected: bool) -> None:
     def reply(request: httpx.Request) -> httpx.Response:
-        assert request.url.path == "/ready"
+        assert request.url.path == "/internal/ready"
         return httpx.Response(status, text=body)
 
     with httpx.Client(base_url="http://gateway", transport=httpx.MockTransport(reply)) as client:

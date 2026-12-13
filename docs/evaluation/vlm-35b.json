@@ -1,0 +1,90 @@
+{
+  "model": "pcl-eval-35b",
+  "peak_device_mib": 15877,
+  "frames": [
+    {
+      "frame": "anime-edge.png",
+      "seconds": 6.03,
+      "status": "succeeded",
+      "error": null,
+      "caption": "A cheerful anime girl with blue hair stands on the left side of the frame, wearing a dark blue maid outfit with white frills and puzzle-piece accessories in her hair and apron. She smiles brightly with one hand extended forward, set against a plain light-blue background."
+    },
+    {
+      "frame": "anime-occluded.png",
+      "seconds": 8.64,
+      "status": "succeeded",
+      "error": null,
+      "caption": "A light blue-haired anime girl with large expressive eyes stands against a pale background, wearing a dark blue dress with white frills and matching socks. She has two puzzle-piece hair accessories—one on each side of her head—and is holding up a tall gray rectangular panel that covers most of her body, leaving only her face, hands, and lower legs visible. Her pose is playful and slightly tilted, as if peeking out from behind the panel."
+    },
+    {
+      "frame": "anime-pair.png",
+      "seconds": 6.82,
+      "status": "succeeded",
+      "error": null,
+      "caption": "Two identical anime girls with light blue hair stand side by side against a plain background. They wear matching dark blue maid outfits complete with white frilly aprons and collars, plus large bows on their heads. Their arms are slightly outstretched as they smile cheerfully at the viewer."
+    },
+    {
+      "frame": "anime-reflection.png",
+      "seconds": 5.9,
+      "status": "succeeded",
+      "error": null,
+      "caption": "Two identical anime girls with light blue hair stand side by side against a pale background. Each wears a dark blue maid outfit with white frills and matching hair clips shaped like puzzle pieces. They smile cheerfully with open mouths and wide eyes, arms slightly outstretched in a welcoming pose."
+    },
+    {
+      "frame": "astronaut.png",
+      "seconds": 5.92,
+      "status": "succeeded",
+      "error": null,
+      "caption": "A smiling woman with short blonde hair poses in an orange astronaut suit with the collar open around her neck. She wears mission patches on her chest and stands between a large American flag on the left and a model of a space shuttle on the right, while holding a black helmet in front of her."
+    },
+    {
+      "frame": "camera.png",
+      "seconds": 6.76,
+      "status": "succeeded",
+      "error": null,
+      "caption": "A man in a dark coat and gloves leans forward to look through a camera mounted on a tripod. He stands on an open grassy field with city buildings visible in the background under a clear sky. The image is captured from a side angle, focusing on his profile as he adjusts or peers into the lens."
+    },
+    {
+      "frame": "cesium.png",
+      "seconds": 7.21,
+      "status": "succeeded",
+      "error": null,
+      "caption": "A small 3D robot with a reflective visor stands in the center of a gray square against a light blue background. The robot has a white segmented body with green and blue accents on its limbs and feet. It is posed mid-stride, appearing to walk forward with one leg lifted."
+    },
+    {
+      "frame": "crew.png",
+      "seconds": 9.88,
+      "status": "succeeded",
+      "error": null,
+      "caption": "Three astronauts in white NASA space suits sit together with a large image of the moon behind them. The man on the left smiles while looking forward, his hands resting on his lap. In the center, another astronaut sits upright with one hand over his heart and the other holding a watch. On the right, the third astronaut leans slightly forward with both hands clasped in front of him. Each suit features an American flag patch on the shoulder and various mission patches on the chest. They are framed against a dark background that highlights their figures and the moon backdrop."
+    },
+    {
+      "frame": "render-pair.png",
+      "seconds": 7.25,
+      "status": "succeeded",
+      "error": null,
+      "caption": "A split screen displays two 3D character models against gray backgrounds. On the left, a simple gray humanoid figure stands facing forward with arms at its sides. On the right, a detailed astronaut in a white suit with blue and green accents walks to the side while wearing a helmet featuring a planet design."
+    },
+    {
+      "frame": "render-small.png",
+      "seconds": 8.98,
+      "status": "succeeded",
+      "error": null,
+      "caption": "A small gray figure stands alone in the bottom right corner against a vast pale blue background. The character has a blocky head and simple limbs, wearing what appears to be a one-piece suit with dark boots. Its arms hang loosely at its sides as it faces forward, framed by an expansive empty space that emphasizes its isolation."
+    },
+    {
+      "frame": "rig.png",
+      "seconds": 7.66,
+      "status": "succeeded",
+      "error": null,
+      "caption": "A blocky animated figure stands centered in a gray square against a light blue background. The character has a simple geometric design with straight arms and legs, wearing what appears to be dark shoes. Its head is slightly tilted as it faces forward in a neutral standing pose within the minimalist composition."
+    },
+    {
+      "frame": "wiki.png",
+      "seconds": 8.6,
+      "status": "succeeded",
+      "error": null,
+      "caption": "A cheerful anime girl with light blue hair styled in pigtails stands against a solid pale background. She wears a dark blue maid outfit featuring white frills at the collar and hem, paired with matching thigh-high socks. Her pose is lively, with arms slightly outstretched and palms facing up as if presenting something. Two puzzle piece-shaped hair accessories adorn her head—one plain silver on the left, one engraved with the kanji for \"rent\" (租) on the right—and a third identical to the right accessory decorates her chest apron. Her expression is bright and welcoming, with wide eyes and an open-mouthed smile."
+    }
+  ]
+}

@@ -1,0 +1,128 @@
+:root {
+  --ink: #292532;
+  --muted: #685f70;
+  --line: #e1dce6;
+  --violet: #7450b6;
+  --pale: #f1eafa;
+}
+body {
+  color: var(--ink);
+  background: #f7f6f9;
+}
+.studio-shell .page-body {
+  max-width: 1480px;
+}
+.topbar {
+  background: #fcfbfd;
+}
+.primary {
+  background-color: #704cab;
+  border-color: #66429f;
+}
+.primary:hover:not(:disabled) {
+  background-color: #5e3b94;
+}
+.panel {
+  border-color: var(--line);
+}
+.page-body .segmented {
+  max-width: 100%;
+  flex-wrap: wrap;
+  background: #f3f0f5;
+}
+.page-body .segmented button {
+  min-height: 33px;
+  height: auto;
+  padding: 5px 12px;
+  font-size: 0.85rem;
+  font-weight: 570;
+  color: #625a6c;
+}
+.page-body .segmented button[aria-pressed='true'] {
+  background: white !important;
+  color: #5a378f !important;
+  box-shadow: 0 1px 4px #30203921;
+}
+.page-body :where(input:not([type='checkbox'], [type='range'], [type='file']), textarea, select) {
+  max-width: 100%;
+}
+.page-body
+  :where(form, .toolbar, .field)
+  :where(input:not([type='checkbox'], [type='range'], [type='file']), select) {
+  min-height: 38px;
+  padding-inline: 10px;
+}
+.page-body .toolbar > :where(label, form, details, section),
+.editor-layout > div {
+  min-width: 0;
+  max-width: 100%;
+}
+.page-body
+  :where(.toolbar, .actions, form)
+  :where(
+    label:has(> :is(input:not([type='checkbox'], [type='range'], [type='file']), select, textarea))
+  ) {
+  display: grid;
+  gap: 5px;
+  font-size: 0.85rem;
+  color: var(--muted);
+  font-weight: 560;
+}
+.page-body .toolbar:has(> label),
+.page-body form.actions {
+  align-items: end;
+}
+.page-body section > .panel + .panel,
+.editor-layout > div > * + * {
+  margin-top: 14px;
+}
+.page-body .panel-body :where(p, dd, td, li, strong),
+.page-body .toolbar strong {
+  overflow-wrap: anywhere;
+}
+.page-body label > input[type='checkbox'] {
+  vertical-align: middle;
+}
+.page-body details[open] > summary {
+  margin-bottom: 10px;
+}
+.page-body [role='alert']:not(:empty) {
+  border-inline-start: 3px solid #bf6368;
+  padding: 8px 12px;
+  background: #fbeef0;
+  color: #823842;
+  border-radius: 4px;
+}
+.page-body
+  :where(.panel-body, .toolbar)
+  > :is(button, a.primary, a.secondary)
+  + :is(button, a.primary, a.secondary) {
+  margin: 4px;
+}
+.page-body .toolbar > .panel {
+  flex-basis: 100%;
+}
+.page-body .panel a:not([class]) {
+  color: #634391;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+@media (max-width: 640px) {
+  .page-body .toolbar {
+    gap: 10px;
+  }
+  .page-body .toolbar > label:has(> :is(select, input:not([type='checkbox']))) {
+    flex: 1 1 130px;
+  }
+  .page-body .toolbar label input:not([type='checkbox'], [type='range']),
+  .page-body .toolbar label select {
+    width: 100%;
+  }
+  .page-body .spread,
+  .page-body .panel-head {
+    flex-wrap: wrap;
+  }
+  .page-body .editor-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

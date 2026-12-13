@@ -1,0 +1,241 @@
+#!/usr/bin/env python3
+"""Create an offline-consistent private backup of the current Compose project."""
+
+import argparse
+import json
+import os
+import secrets
+import subprocess
+import sys
+import time
+from datetime import datetime, timezone
+from pathlib import Path
+
+sys.dont_write_bytecode = True
+
+from maintenance.archive_tools import digest, pack, run, write_json  # noqa: E402
+
+PROJECT = Path(__file__).resolve().parents[1]
+COMPOSE = ["docker", "compose"]
+
+
+def compose(*args):
+    return run([*COMPOSE, *args], cwd=PROJECT, capture_output=True, text=True).stdout
+
+
+def source_ignored(path):
+    parts = path.parts
+    if any(
+        p
+        in {
+            ".git",
+            ".idea",
+            ".agents",
+            ".codex",
+            "__pycache__",
+            ".pytest_cache",
+            ".ruff_cache",
+            ".venv",
+            ".bin",
+            ".vite",
+            ".tmp",
+            ".vite-temp",
+        }
+        for p in parts
+    ):
+        return True
+    if path.name.endswith(":Zone.Identifier"):
+        return True
+    if path.name.startswith(".phpunit") or path.name in {"auth.json", ".npmrc"}:
+        return True
+    if "node_modules" in parts and parts[:3] != ("src", "realtime", "node_modules"):
+        return True
+    return (
+        path.as_posix() == "src/api/public/storage"
+        or parts[:3] == ("src", "api", "storage")
+        or parts[:4] == ("src", "api", "bootstrap", "cache")
+    )
+
+
+def create(parent):
+    os.umask(0o077)
+    config = json.loads(compose("config", "--format", "json"))
+    services = config["services"]
+    storage = Path(
+        next(
+            v["source"]
+            for v in services["pcl-php"]["volumes"]
+            if v["target"] == "/studio"
+        )
+    ).resolve(strict=True)
+    if parent.is_relative_to(storage) or parent.is_relative_to(PROJECT):
+        raise ValueError(
+            "Choose private backup storage outside the project and library"
+        )
+    parent.mkdir(parents=True, exist_ok=True)
+    label = (
+        datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+        + "-"
+        + secrets.token_hex(4)
+    )
+    partial = parent / (label + ".incomplete")
+    partial.mkdir(mode=0o700)
+    gate = storage / ".backup-maintenance"
+    running = compose("ps", "--status", "running", "--services").splitlines()
+    if "pcl-db" not in running or "pcl-php" not in running:
+        raise ValueError("Start the database and PHP before backup")
+    if not (PROJECT / "src/api/.env").is_file() or not (PROJECT / ".env").is_file():
+        raise ValueError("Missing environment files")
+    nodes = [
+        s
+        for s in running
+        if s
+        in {
+            "pcl-nginx",
+            "pcl-worker",
+            "pcl-app-worker",
+            "pcl-scheduler",
+            "pcl-outbox",
+            "pcl-php",
+            "pcl-realtime",
+        }
+    ]
+    # Code and installed web/API runtime do not require a maintenance window.
+    roots = [
+        p.name
+        for p in PROJECT.iterdir()
+        if p.name
+        in {
+            "src",
+            "template",
+            "contracts",
+            "profiles",
+            "scripts",
+            "docs",
+            "infra",
+            "apps",
+            "services",
+            "docker-compose.yml",
+            ".dockerignore",
+            ".gitignore",
+            ".node-version",
+            ".python-version",
+            ".env",
+            ".env.example",
+        }
+        or p.suffix == ".md"
+    ]
+    env_hashes = {p: digest(PROJECT / p) for p in (".env", "src/api/.env")}
+    pack(partial / "project.tar.gz", PROJECT, sorted(roots), source_ignored)
+    runtime = {
+        name: services[name].get("environment", {})
+        for name in ("pcl-db", "pcl-php", "pcl-worker", "pcl-realtime")
+    }
+    write_json(partial / "runtime.json", runtime)
+    gate_fd = os.open(gate, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    os.close(gate_fd)
+    stopped = False
+    try:
+        for _ in range(90):
+            state = json.loads(
+                compose(
+                    "exec", "-T", "pcl-php", "php", "artisan", "studio:backup-state"
+                )
+            )
+            if state["uncertain"]:
+                raise RuntimeError(
+                    "Reconcile external GPU work before taking the backup"
+                )
+            if not state["active"] and not state["queued_local"]:
+                break
+            time.sleep(2)
+        else:
+            raise TimeoutError("Active work did not finish in the maintenance window")
+        nonce = secrets.token_hex(32)
+        proof = compose(
+            "exec", "-T", "pcl-php", "php", "artisan", "studio:backup-proof", nonce
+        ).strip()
+        if any(digest(PROJECT / p) != expected for p, expected in env_hashes.items()):
+            raise RuntimeError("Configuration changed while preparing the backup")
+        stopped = True
+        compose("stop", "--timeout", "15", *nodes)
+        # A request already in flight when the gate closed could have committed
+        # while its service was draining. Record counts after all writers stop.
+        state = json.loads(
+            compose(
+                "run",
+                "--rm",
+                "--no-deps",
+                "-T",
+                "pcl-php",
+                "php",
+                "artisan",
+                "studio:backup-state",
+            )
+        )
+        if any(state[key] for key in ("active", "queued_local", "uncertain")):
+            raise RuntimeError(
+                "Work reached the database during the maintenance window"
+            )
+        with (partial / "database.dump").open("xb") as target:
+            run(
+                [
+                    *COMPOSE,
+                    "exec",
+                    "-T",
+                    "pcl-db",
+                    "sh",
+                    "-ec",
+                    'exec pg_dump --format=custom --no-owner --no-acl -U "$POSTGRES_USER" "$POSTGRES_DB"',
+                ],
+                cwd=PROJECT,
+                stdout=target,
+            )
+        pack(
+            partial / "library.tar.gz",
+            storage,
+            sorted(
+                p.name for p in storage.iterdir() if p.name != ".backup-maintenance"
+            ),
+            lambda _: False,
+        )
+    finally:
+        try:
+            if stopped:
+                compose("start", "--wait", *nodes)
+        finally:
+            gate.unlink(missing_ok=True)
+    files = {
+        p.name: {"sha256": digest(p), "bytes": p.stat().st_size}
+        for p in sorted(partial.iterdir())
+    }
+    write_json(
+        partial / "manifest.json",
+        {
+            "version": 1,
+            "created_at": label,
+            "project": config["name"],
+            "images": {k: v["image"] for k, v in services.items()},
+            "key_nonce": nonce,
+            "key_proof": proof,
+            "database_state": state,
+            "files": files,
+        },
+    )
+    final = parent / label
+    partial.rename(final)
+    print(final)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "directory",
+        nargs="?",
+        type=Path,
+        default=Path.home() / ".local/share/lora-dataset-studio/backups",
+    )
+    try:
+        create(parser.parse_args().directory.expanduser().resolve())
+    except subprocess.CalledProcessError as error:
+        sys.exit(f"Backup failed during {error.cmd[0]} (exit {error.returncode}).")

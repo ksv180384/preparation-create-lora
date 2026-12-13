@@ -1,6 +1,8 @@
 <?php
 
+use Monolog\Formatter\JsonFormatter;
 use Monolog\Handler\NullHandler;
+use Monolog\Handler\RotatingFileHandler;
 use Monolog\Handler\StreamHandler;
 use Monolog\Handler\SyslogUdpHandler;
 use Monolog\Processor\PsrLogMessageProcessor;
@@ -102,6 +104,11 @@ return [
             'processors' => [PsrLogMessageProcessor::class],
         ],
 
+        'operations' => [
+            'driver' => 'monolog', 'handler' => RotatingFileHandler::class,
+            'with' => ['filename' => storage_path('logs/operations.log'), 'maxFiles' => 14],
+            'formatter' => JsonFormatter::class,
+        ],
         'stderr' => [
             'driver' => 'monolog',
             'level' => env('LOG_LEVEL', 'debug'),

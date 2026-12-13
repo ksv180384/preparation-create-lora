@@ -20,7 +20,7 @@ class StatusTest extends TestCase
     {
         $this->getJson('/api/bootstrap')->assertOk()
             ->assertCookie(config('session.cookie'))
-            ->assertJsonPath('data.capabilities', ['health']);
+            ->assertJsonPath('data.capabilities', ['health', 'collections', 'draft_captions']);
     }
 
     public function test_api_errors_include_a_correlation_id(): void

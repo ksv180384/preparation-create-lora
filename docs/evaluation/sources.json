@@ -1,0 +1,58 @@
+{
+  "coffee": {
+  "url": "https://raw.githubusercontent.com/scikit-image/scikit-image/v0.24.0/skimage/data/coffee.png",
+  "file": "coffee.png",
+  "author": "Rachel Michetti",
+  "license": "CC0-1.0",
+  "source": "https://scikit-image.org/docs/stable/api/skimage.data.html#skimage.data.coffee",
+  "sha256": "cc02f8ca188b167c775a7101b5d767d1e71792cf762c33d6fa15a4599b5a8de7"
+},
+  "astronaut": {
+    "url": "https://raw.githubusercontent.com/scikit-image/scikit-image/v0.24.0/skimage/data/astronaut.png",
+    "file": "astronaut.png",
+    "author": "NASA",
+    "license": "Public domain",
+    "source": "https://scikit-image.org/docs/stable/api/skimage.data.html#skimage.data.astronaut",
+    "sha256": "88431cd9653ccd539741b555fb0a46b61558b301d4110412b5bc28b5e3ea6cb5"
+  },
+  "camera": {
+    "url": "https://raw.githubusercontent.com/scikit-image/scikit-image/v0.24.0/skimage/data/camera.png",
+    "file": "camera.png",
+    "author": "Lav Varshney",
+    "license": "CC0-1.0",
+    "source": "https://scikit-image.org/docs/stable/api/skimage.data.html#skimage.data.camera",
+    "sha256": "b0793d2adda0fa6ae899c03989482bff9a42d3d5690fc7e3648f2795d730c23a"
+  },
+  "crew": {
+    "url": "https://images-assets.nasa.gov/image/S69-31739/S69-31739~medium.jpg",
+    "file": "crew.jpg",
+    "author": "NASA",
+    "license": "Public domain",
+    "source": "https://images.nasa.gov/details/S69-31739",
+    "sha256": "ece951835daeacb582b78bcf45727c5fb74c52a4d6930e4968fd0fc079c858d8"
+  },
+  "wiki": {
+    "url": "https://upload.wikimedia.org/wikipedia/commons/c/c8/Wikipe-tan_full_length.png",
+    "file": "wiki.png",
+    "author": "Kasuga",
+    "license": "CC-BY-SA-3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Wikipe-tan_full_length.png",
+    "sha256": "5dbe4625375f49fb40a90c71834608c87d6eb75047be4a3a29d55ea29c9ff522"
+  },
+  "cesium": {
+    "url": "https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/CesiumMan/screenshot/screenshot.gif",
+    "file": "cesium.gif",
+    "author": "Cesium",
+    "license": "CC-BY-4.0",
+    "source": "https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CesiumMan",
+    "sha256": "b6d76282012e22b320b9ee999b59ef0dfacf376f4f8f91a0fc100a7008d7d2cc"
+  },
+  "rig": {
+    "url": "https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/RiggedFigure/screenshot/screenshot.gif",
+    "file": "rig.gif",
+    "author": "Cesium",
+    "license": "CC-BY-4.0",
+    "source": "https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/RiggedFigure",
+    "sha256": "c1ab7eba904cedf013d3a0fe6f8e5cb8d010c0a1d3e5a30f07f8e32494873107"
+  }
+}

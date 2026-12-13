@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+# PHPUnit может пересоздавать таблицы. База проверки существует только внутри этого запуска.
+network=$(docker network create "pcl-ci-$(cat /proc/sys/kernel/random/uuid)")
+database=''
+cleanup() {
+    if [[ -n "$database" ]]; then docker rm -f "$database" >/dev/null; fi
+    docker network rm "$network" >/dev/null
+}
+trap cleanup EXIT
+pg_image=$(docker compose config --images | awk '/^postgres:/ {print; exit}')
+database=$(docker run -d --network "$network" --network-alias test-db --tmpfs /var/lib/postgresql/data \
+    -e POSTGRES_DB=pcl_test -e POSTGRES_PASSWORD=test "$pg_image")
+for attempt in {1..45}; do
+    if docker exec "$database" pg_isready -q -h 127.0.0.1 -U postgres -d pcl_test; then break; fi
+    sleep 1
+done
+docker exec "$database" pg_isready -q -h 127.0.0.1 -U postgres -d pcl_test
+user="$(id -u):$(id -g)"
+docker run --rm --network "$network" --user "$user" -v "$PWD/src/api:/app" -v "$PWD/profiles:/studio-profiles:ro" -w /app \
+    -e APP_ENV=testing -e DB_CONNECTION=pgsql -e DB_HOST=test-db -e DB_PORT=5432 \
+    -e PCL_TEST_POSTGRES_DB=pcl_test -e DB_DATABASE=pcl_test -e DB_USERNAME=postgres -e DB_PASSWORD=test -e DB_URL= \
+    preparation-create-loralocal-pcl-php sh -ec '
+        vendor/bin/pint --test
+        vendor/bin/phpstan analyse --no-progress --memory-limit=512M
+        php artisan test
+    '
+for component in web realtime; do
+    docker run --rm --user "$user" -v "$PWD/src/$component:/app" -v "$PWD/template/assets:/template/assets:ro" -v "$PWD/contracts:/contracts:ro" -e CONTRACTS_DIR=/contracts -w /app \
+        "node:$(cat .node-version)-bookworm-slim" sh -ec '
+            npm run format && npm run lint && npm run typecheck && npm run test:ci && npm run build
+        '
+done
+docker run --rm --user "$user" -v "$PWD/src/worker:/app:ro" -w /app -e PYTHONDONTWRITEBYTECODE=1 \
+    "python:$(cat .python-version)-slim-bookworm" sh -ec '
+        .venv/bin/ruff check --no-cache .
+        .venv/bin/ruff format --check --no-cache .
+        .venv/bin/python -m pytest -p no:cacheprovider
+    '

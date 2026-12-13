@@ -1,0 +1,403 @@
+#!/usr/bin/env python3
+"""Verify a private studio backup and start a separate local recovery environment."""
+
+import argparse
+import hashlib
+import hmac
+import http.cookiejar
+import json
+import os
+import secrets
+import shutil
+import subprocess
+import sys
+import tarfile
+import time
+import urllib.request
+import zipfile
+from pathlib import Path, PurePosixPath
+from uuid import UUID
+
+sys.dont_write_bytecode = True
+from maintenance.archive_tools import digest, run, write_json  # noqa: E402
+
+PROJECT = Path(__file__).resolve().parents[1]
+FILES = {"database.dump", "library.tar.gz", "project.tar.gz", "runtime.json"}
+
+
+def verified_manifest(source):
+    manifest = json.loads((source / "manifest.json").read_text())
+    if manifest["version"] != 1 or set(manifest["files"]) != FILES:
+        raise ValueError("Unsupported backup manifest")
+    for name, spec in manifest["files"].items():
+        path = source / name
+        if (
+            path.is_symlink()
+            or not path.is_file()
+            or path.stat().st_size != spec["bytes"]
+            or digest(path) != spec["sha256"]
+        ):
+            raise ValueError(f"Backup integrity check failed for {name}")
+    return manifest
+
+
+def unpack(archive, directory):
+    directory.mkdir()
+    with tarfile.open(archive, "r:gz") as reader:
+        for entry in reader:
+            name = PurePosixPath(entry.name)
+            if entry.isfile() and name.name.endswith(":Zone.Identifier"):
+                continue
+            if (
+                not name.parts
+                or name.is_absolute()
+                or ".." in name.parts
+                or "\\" in entry.name
+                or ":" in entry.name
+            ):
+                raise ValueError("Invalid archive path")
+            target = directory / name
+            if entry.isdir():
+                target.mkdir()
+                target.chmod(0o755)
+            elif entry.isfile():
+                with reader.extractfile(entry) as src, target.open("xb") as dst:
+                    shutil.copyfileobj(src, dst)
+                target.chmod(0o600 if target.name == ".env" else entry.mode & 0o755)
+            else:
+                raise ValueError("Unsupported archive entry")
+
+
+def recovery_config(destination, manifest, runtime, project_name, port):
+    project = destination / "project"
+    studio = destination / "studio"
+    names = ["pcl-db", "pcl-php", "pcl-nginx", "pcl-realtime"]
+    services = {
+        name: {"image": manifest["images"][name], "pull_policy": "never"}
+        for name in names
+    }
+    uid = f"{os.getuid()}:{os.getgid()}"
+
+    def bind(path, target, writable=False):
+        return {
+            "type": "bind",
+            "source": str(path).replace("$", "$$"),
+            "target": target,
+            "read_only": not writable,
+            "bind": {"create_host_path": False},
+        }
+
+    db = runtime["pcl-db"]
+    php = dict(
+        runtime["pcl-php"],
+        DB_HOST="pcl-db",
+        DB_PORT="5432",
+        DB_CONNECTION="pgsql",
+        DB_DATABASE=db["POSTGRES_DB"],
+        DB_USERNAME=db["POSTGRES_USER"],
+        DB_PASSWORD=db["POSTGRES_PASSWORD"],
+        STUDIO_STORAGE_ROOT="/studio",
+        REALTIME_URL="http://pcl-realtime:3001",
+        SESSION_COOKIE=project_name,
+    )
+    realtime = dict(
+        runtime["pcl-realtime"], CONTRACTS_DIR="/contracts", HOST="0.0.0.0", PORT="3001"
+    )
+    for name, env in [("pcl-db", db), ("pcl-php", php), ("pcl-realtime", realtime)]:
+        services[name]["environment"] = {
+            k: str(v).replace("$", "$$") for k, v in env.items()
+        }
+    services["pcl-db"].update(
+        volumes=["pgdata:/var/lib/postgresql/data"],
+        healthcheck={
+            "test": [
+                "CMD-SHELL",
+                'pg_isready -q -h 127.0.0.1 -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"',
+            ],
+            "interval": "2s",
+            "timeout": "3s",
+            "retries": 30,
+        },
+    )
+    services["pcl-php"].update(
+        user=uid,
+        working_dir="/var/www/pcl",
+        command=["php-fpm"],
+        volumes=[
+            bind(project / "src/api", "/var/www/pcl", True),
+            bind(studio, "/studio"),
+            bind(project / "profiles", "/studio-profiles"),
+            bind(project / "infra/php/php.ini", "/usr/local/etc/php/php.ini"),
+        ],
+    )
+    services["pcl-realtime"].update(
+        user=uid,
+        working_dir="/app",
+        command=["node", "dist/server.js"],
+        volumes=[
+            bind(project / "src/realtime", "/app"),
+            bind(project / "contracts", "/contracts"),
+        ],
+    )
+    services["pcl-nginx"].update(
+        ports=[f"127.0.0.1:{port or ''}:80"],
+        volumes=[
+            bind(project / "src/web/dist", "/srv/web"),
+            bind(
+                project / "infra/nginx/default.conf", "/etc/nginx/conf.d/default.conf"
+            ),
+        ],
+    )
+    services["pcl-nginx"]["networks"] = ["default", "http"]
+    return {
+        "name": project_name,
+        "services": services,
+        "volumes": {"pgdata": {}},
+        "networks": {"default": {"internal": True}, "http": {}},
+    }
+
+
+def verify_http(port, sample):
+    base = f"http://127.0.0.1:{port}"
+    browser = urllib.request.build_opener(
+        urllib.request.ProxyHandler({}),
+        urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()),
+    )
+    for _ in range(45):
+        try:
+            with browser.open(base + "/api/health", timeout=4) as response:
+                if set(json.load(response)["data"].values()) == {"available"}:
+                    break
+        except (OSError, ValueError):
+            pass
+        time.sleep(1)
+    else:
+        raise ValueError("Recovery HTTP health check failed")
+    with browser.open(base + "/", timeout=10) as response:
+        if b"<html" not in response.read(2048).lower():
+            raise ValueError("Recovery web entry point failed")
+    with browser.open(base + "/api/bootstrap", timeout=10) as response:
+        json.load(response)
+    if "collection" in sample:
+        with browser.open(
+            base + "/api/collections/" + sample["collection"] + "/revisions", timeout=10
+        ) as response:
+            if not json.load(response)["data"]:
+                raise ValueError("Recovered revisions unavailable over HTTP")
+    if "download" in sample:
+        with browser.open(
+            base + "/api/exports/" + sample["download"] + "/download", timeout=60
+        ) as stream:
+            if (
+                hashlib.file_digest(stream, "sha256").hexdigest()
+                != sample["download_sha256"]
+            ):
+                raise ValueError("Recovered ZIP failed HTTP download verification")
+
+
+def repair_legacy_zips(compose, destination):
+    sql = """select e.id, e.relative_path, f.relative_path from exports e
+        join exports f on f.id=e.source_export_id and f.revision_id=e.revision_id
+        where e.status='ready' and f.status='ready' and e.format='zip' and f.format='folder'"""
+    psql = [
+        "exec",
+        "-T",
+        "pcl-db",
+        "sh",
+        "-ec",
+        'exec psql --no-psqlrc --set ON_ERROR_STOP=1 -At -U "$POSTGRES_USER" "$POSTGRES_DB"',
+    ]
+    rows = compose(*psql, input=sql.encode()).decode().splitlines()
+    exports = destination / "studio/exports"
+    repaired = []
+    for row in rows:
+        key, zip_name, folder_name = row.split("|")
+        if any(
+            Path(name).name != name or name in (".", "..")
+            for name in [zip_name, folder_name]
+        ):
+            raise ValueError("Invalid export location")
+        archive = exports / zip_name
+        if not archive.is_dir():
+            continue
+        folder = exports / folder_name
+
+        def file_hashes(path):
+            return {f.name: digest(f) for f in path.iterdir()}
+
+        if (
+            not folder.is_dir()
+            or not (folder / "manifest.json").is_file()
+            or file_hashes(folder) != file_hashes(archive)
+        ):
+            raise ValueError("Legacy export differs from the published folder")
+        original = destination / "legacy-export-folders"
+        original.mkdir(exist_ok=True)
+        archive.rename(original / zip_name)
+        with zipfile.ZipFile(archive, "x", compression=zipfile.ZIP_DEFLATED) as result:
+            for file in sorted(folder.iterdir()):
+                result.write(file, file.name)
+        update = f"UPDATE exports SET bytes = {archive.stat().st_size} WHERE id = '{UUID(key)}';"
+        compose(*psql, input=update.encode())
+        repaired.append(key)
+    return repaired
+
+
+def restore(source, requested, port, repair_legacy):
+    os.umask(0o077)
+    destination = requested.resolve()
+    if (
+        requested.is_symlink()
+        or destination in (Path("/"), PROJECT)
+        or source.is_relative_to(destination)
+        or destination.is_relative_to(source)
+        or destination.is_relative_to(PROJECT)
+    ):
+        raise ValueError(
+            "Choose a separate empty recovery directory outside the project and backup"
+        )
+    if destination.exists() and (
+        not destination.is_dir() or any(destination.iterdir())
+    ):
+        raise ValueError("Recovery destination must be empty")
+    if not 0 <= port <= 65535:
+        raise ValueError("Invalid recovery port")
+    manifest = verified_manifest(source)
+    runtime = json.loads((source / "runtime.json").read_text())
+    destination.mkdir(parents=True, exist_ok=True)
+    destination.chmod(0o700)
+    name = "pcl-restore-" + secrets.token_hex(8)
+    config_path = destination / "recovery.compose.json"
+    with config_path.open("x") as handle:
+        json.dump(
+            recovery_config(destination, manifest, runtime, name, port),
+            handle,
+            indent=2,
+        )
+    unpack(source / "project.tar.gz", destination / "project")
+    unpack(source / "library.tar.gz", destination / "studio")
+    (destination / "studio/.backup-maintenance").touch(exist_ok=False)
+    for folder in [
+        "storage/framework/cache/data",
+        "storage/framework/views",
+        "storage/framework/sessions",
+        "storage/logs",
+        "bootstrap/cache",
+    ]:
+        (destination / "project/src/api" / folder).mkdir(parents=True, exist_ok=True)
+    cmd = [
+        "docker",
+        "compose",
+        "--env-file",
+        "/dev/null",
+        "-p",
+        name,
+        "-f",
+        str(config_path),
+    ]
+
+    def compose(*args, **kwargs):
+        return run(
+            [*cmd, *args],
+            cwd=destination,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            **kwargs,
+        ).stdout
+
+    try:
+        compose("up", "-d", "--wait", "pcl-db")
+        with (source / "database.dump").open("rb") as dump:
+            compose(
+                "exec",
+                "-T",
+                "pcl-db",
+                "sh",
+                "-ec",
+                'exec pg_restore --single-transaction --exit-on-error --no-owner --no-acl -U "$POSTGRES_USER" -d "$POSTGRES_DB"',
+                stdin=dump,
+            )
+        repaired = repair_legacy_zips(compose, destination) if repair_legacy else []
+        compose("up", "-d", "--wait", "pcl-php", "pcl-realtime", "pcl-nginx")
+        proof = (
+            compose(
+                "exec",
+                "-T",
+                "pcl-php",
+                "php",
+                "artisan",
+                "studio:backup-proof",
+                manifest["key_nonce"],
+            )
+            .decode()
+            .strip()
+        )
+        if not hmac.compare_digest(proof, manifest["key_proof"]):
+            raise ValueError("Restored application key failed verification")
+        with (PROJECT / "scripts/maintenance/verify-restore.php").open(
+            "rb"
+        ) as verifier:
+            report = json.loads(compose("exec", "-T", "pcl-php", "php", stdin=verifier))
+        if any(
+            report["counts"][key] != manifest["database_state"][key]
+            for key in ["revisions", "exports"]
+        ):
+            raise ValueError("Recovered database counts differ from the backup")
+        address = compose("port", "pcl-nginx", "80").decode().strip()
+        host, actual_port = address.rsplit(":", 1)
+        if host != "127.0.0.1":
+            raise ValueError("Unexpected recovery port binding")
+        verify_http(int(actual_port), report["sample"])
+    except BaseException:
+        subprocess.run(
+            [*cmd, "stop", "--timeout", "5"],
+            cwd=destination,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+        raise
+    write_json(
+        destination / "recovery-report.json",
+        {
+            "project": name,
+            "address": address,
+            **report["counts"],
+            "legacy_zips_rebuilt": repaired,
+        },
+    )
+    print(f"Recovered at http://{address} in {destination}")
+    print(json.dumps({**report["counts"], "legacy_zips_rebuilt": len(repaired)}))
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("backup", type=Path)
+    parser.add_argument("destination", type=Path)
+    parser.add_argument(
+        "--port",
+        type=int,
+        default=0,
+        help="Local port, automatically assigned by default",
+    )
+    parser.add_argument(
+        "--repair-legacy-zips",
+        action="store_true",
+        help="Rebuild legacy ZIP directories in the recovery copy after matching their source folder",
+    )
+    args = parser.parse_args()
+    try:
+        restore(
+            args.backup.expanduser().resolve(strict=True),
+            args.destination.expanduser(),
+            args.port,
+            args.repair_legacy_zips,
+        )
+    except subprocess.CalledProcessError as error:
+        reason = error.stderr.decode(errors="replace").strip() if error.stderr else ""
+        if reason.startswith("Recovery validation failed:") and len(reason) < 120:
+            sys.exit(reason)
+        sys.exit(
+            f"Recovery failed during {error.cmd[error.cmd.index('-f') + 2]} (exit {error.returncode})."
+        )
+    except (OSError, ValueError, KeyError, tarfile.TarError) as error:
+        sys.exit(str(error))

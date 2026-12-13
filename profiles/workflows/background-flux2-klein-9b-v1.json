@@ -1,0 +1,186 @@
+{
+  "2": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "__input__.png"
+    }
+  },
+  "8": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": [
+        "trim",
+        0
+      ],
+      "filename_prefix": "studio/__run__"
+    }
+  },
+  "diffusion": {
+    "class_type": "UNETLoader",
+    "inputs": {
+      "unet_name": "flux-2-klein-9b-fp8.safetensors",
+      "weight_dtype": "default"
+    }
+  },
+  "encoder": {
+    "class_type": "CLIPLoader",
+    "inputs": {
+      "clip_name": "qwen_3_8b_fp8mixed.safetensors",
+      "type": "flux2"
+    }
+  },
+  "vae": {
+    "class_type": "VAELoader",
+    "inputs": {
+      "vae_name": "flux2-vae.safetensors"
+    }
+  },
+  "instruction": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "clip": [
+        "encoder",
+        0
+      ],
+      "text": "Extend the existing photographic background into the blank margins. Continue the same scene, perspective, textures and lighting naturally across the original image edges. Keep the subject in its original position. Fill the new area with background only, without adding people, body parts, lettering or borders."
+    }
+  },
+  "encoded_canvas": {
+    "class_type": "VAEEncode",
+    "inputs": {
+      "pixels": [
+        "2",
+        0
+      ],
+      "vae": [
+        "vae",
+        0
+      ]
+    }
+  },
+  "reference": {
+    "class_type": "ReferenceLatent",
+    "inputs": {
+      "conditioning": [
+        "instruction",
+        0
+      ],
+      "latent": [
+        "encoded_canvas",
+        0
+      ]
+    }
+  },
+  "region": {
+    "class_type": "SetLatentNoiseMask",
+    "inputs": {
+      "samples": [
+        "encoded_canvas",
+        0
+      ],
+      "mask": [
+        "2",
+        1
+      ]
+    }
+  },
+  "noise": {
+    "class_type": "RandomNoise",
+    "inputs": {
+      "noise_seed": 0
+    }
+  },
+  "guider": {
+    "class_type": "BasicGuider",
+    "inputs": {
+      "model": [
+        "diffusion",
+        0
+      ],
+      "conditioning": [
+        "reference",
+        0
+      ]
+    }
+  },
+  "euler": {
+    "class_type": "KSamplerSelect",
+    "inputs": {
+      "sampler_name": "euler"
+    }
+  },
+  "dimensions": {
+    "class_type": "GetImageSize",
+    "inputs": {
+      "image": [
+        "2",
+        0
+      ]
+    }
+  },
+  "schedule": {
+    "class_type": "Flux2Scheduler",
+    "inputs": {
+      "steps": 4,
+      "width": [
+        "dimensions",
+        0
+      ],
+      "height": [
+        "dimensions",
+        1
+      ]
+    }
+  },
+  "sample": {
+    "class_type": "SamplerCustomAdvanced",
+    "inputs": {
+      "noise": [
+        "noise",
+        0
+      ],
+      "guider": [
+        "guider",
+        0
+      ],
+      "sampler": [
+        "euler",
+        0
+      ],
+      "sigmas": [
+        "schedule",
+        0
+      ],
+      "latent_image": [
+        "region",
+        0
+      ]
+    }
+  },
+  "decode": {
+    "class_type": "VAEDecode",
+    "inputs": {
+      "samples": [
+        "sample",
+        0
+      ],
+      "vae": [
+        "vae",
+        0
+      ]
+    }
+  },
+  "trim": {
+    "class_type": "ImageCrop",
+    "inputs": {
+      "image": [
+        "decode",
+        0
+      ],
+      "width": 768,
+      "height": 768,
+      "x": 0,
+      "y": 0
+    }
+  }
+}

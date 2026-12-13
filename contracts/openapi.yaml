@@ -3,6 +3,1560 @@ info:
   title: LoRA Dataset Studio
   version: 0.1.0
 paths:
+  /api/jobs:
+    get:
+      summary: Снимок активных и последних заданий
+      parameters:
+      - name: active
+        in: query
+        required: false
+        schema:
+          type: boolean
+      - name: watch[]
+        in: query
+        required: false
+        schema:
+          type: array
+          items:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Результат
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                          format: uuid
+                        status:
+                          type: string
+                        version:
+                          type: integer
+                        total_items:
+                          type: integer
+                        terminal_items:
+                          type: integer
+                        file_count:
+                          type: integer
+                          description: Число различных исходников, указанных в этапах задачи.
+                        file_name:
+                          type: [string, 'null']
+                          description: Имя исходника для задачи с одним файлом.
+                        generation_kind:
+                          type: [string, 'null']
+                          enum: [canvas, scene_removal, null]
+                          description: Вид операции ComfyUI, если все этапы генерации используют один вид плана.
+                        counts:
+                          type: object
+                        errors:
+                          type: object
+                          additionalProperties: {type: integer}
+                        error_messages:
+                          type: object
+                          description: Сообщение об ошибке для каждого кода из errors.
+                          additionalProperties: {type: string}
+                        eta_seconds:
+                          type:
+                          - integer
+                          - 'null'
+                      required:
+                      - id
+                      - status
+                      - version
+                      - total_items
+                      - terminal_items
+                      - file_count
+                      - file_name
+                      - generation_kind
+                      - counts
+                      - eta_seconds
+                  meta:
+                    type: object
+                required:
+                - data
+                - meta
+        default:
+          $ref: '#/components/responses/ApiError'
+  /api/collections/{id}/imports:
+    post:
+      summary: Создать пакет импорта
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: Idempotency-Key
+        in: header
+        required: false
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                files:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      upload_key:
+                        type: string
+                        format: uuid
+                      relative_path:
+                        type: string
+                      bytes:
+                        type: integer
+                    required:
+                    - upload_key
+                    - relative_path
+                    - bytes
+              required:
+              - files
+      responses:
+        '201':
+          description: Результат
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
+                    required:
+                    - id
+                  meta:
+                    type: object
+                required:
+                - data
+                - meta
+        default:
+          $ref: '#/components/responses/ApiError'
+  /api/imports/{id}:
+    get:
+      summary: Прогресс пакета и статусы отдельных файлов
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Результат
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
+                      collection_id:
+                        type: string
+                        format: uuid
+                      items:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            upload_key:
+                              type: string
+                              format: uuid
+                            relative_path:
+                              type: string
+                            bytes:
+                              type: integer
+                            status:
+                              type: string
+                            message:
+                              type:
+                              - string
+                              - 'null'
+                          required:
+                          - upload_key
+                          - relative_path
+                          - bytes
+                          - status
+                          - message
+                    required:
+                    - id
+                    - collection_id
+                    - items
+                  meta:
+                    type: object
+                required:
+                - data
+                - meta
+        default:
+          $ref: '#/components/responses/ApiError'
+  /api/imports/{id}/files:
+    post:
+      summary: Передать один файл для фоновой проверки
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: Idempotency-Key
+        in: header
+        required: false
+        schema:
+          type: string
+      responses:
+        '202':
+          description: Результат
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
+                      upload_key:
+                        type: string
+                        format: uuid
+                    required:
+                    - id
+                    - upload_key
+                  meta:
+                    type: object
+                required:
+                - data
+                - meta
+        default:
+          $ref: '#/components/responses/ApiError'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                file:
+                  type: string
+                  format: binary
+                upload_key:
+                  type: string
+                  format: uuid
+                retry:
+                  type: boolean
+              required:
+              - file
+              - upload_key
+  /api/collections/{id}/images:
+    get:
+      summary: Виртуальная галерея с фильтрами и курсором
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: q
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: sort
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: processing
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: caption
+        in: query
+        required: false
+        schema:
+          type: string
+          enum: [with, without, needs_review]
+      - name: state
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: cursor
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: Результат
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                          format: uuid
+                        original_name:
+                          type: string
+                        relative_import_path:
+                          type: string
+                        version:
+                          type: integer
+                        processing:
+                          type: string
+                        thumbnail_id:
+                          type:
+                          - string
+                          - 'null'
+                        frame_crop:
+                          type: [object, 'null']
+                          description: Рабочая рамка в пикселях нормализованного изображения (source, target, rect).
+                        frame_crop_version: {type: integer}
+                        draft_preparation:
+                          type: array
+                          items:
+                            type: object
+                            required: [draft_id, item_id, name, profile_id, remaining]
+                            properties:
+                              draft_id: {type: string, format: uuid}
+                              item_id: {type: string, format: uuid}
+                              name: {type: string}
+                              profile_id: {type: string}
+                              remaining: {$ref: '#/components/schemas/FramePreparationSteps'}
+                        normalized_width: {type: [integer, 'null']}
+                        normalized_height: {type: [integer, 'null']}
+                        width:
+                          type: integer
+                        height:
+                          type: integer
+                      required:
+                      - id
+                      - original_name
+                      - relative_import_path
+                      - version
+                      - processing
+                      - draft_preparation
+                      - thumbnail_id
+                      - width
+                      - height
+                  meta:
+                    type: object
+                required:
+                - data
+                - meta
+        default:
+          $ref: '#/components/responses/ApiError'
+  /api/collections/{id}/images/ids:
+    get:
+      summary: Получить идентификаторы всех кадров по фильтрам галереи для общего выделения
+      parameters:
+        - {name: sort, in: query, schema: {type: string, enum: [newest, oldest, name, size]}}
+        - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+        - {name: state, in: query, schema: {type: string, enum: [active, trash]}}
+        - {name: q, in: query, schema: {type: string}}
+        - {name: processing, in: query, schema: {type: string, enum: [queued, processing, ready, failed]}}
+        - {name: caption, in: query, schema: {type: string, enum: [with, without, needs_review]}}
+      responses:
+        '200':
+          description: Все совпадения, включая кадры за пределами текущей страницы
+          content:
+            application/json:
+              schema: {type: object, required: [data], properties: {data: {type: array, items: {type: string, format: uuid}}}}
+        default:
+          $ref: '#/components/responses/ApiError'
+  /api/collections/{id}/images/selection:
+    post:
+      summary: Получить имена и версии выбранных активных кадров коллекции
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [asset_ids]
+              properties:
+                asset_ids: {type: array, minItems: 1, maxItems: 500, items: {type: string, format: uuid}}
+      responses:
+        '200':
+          description: Активные кадры из переданного списка, принадлежащие коллекции
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, original_name, version]
+                      properties:
+                        id: {type: string, format: uuid}
+                        original_name: {type: string}
+                        version: {type: integer, minimum: 1}
+        default:
+          $ref: '#/components/responses/ApiError'
+  /api/images/{id}:
+    get:
+      summary: Данные исходника и его подпись
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Результат
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
+                      collection_id:
+                        type: string
+                        format: uuid
+                      name:
+                        type: string
+                      text:
+                        type: string
+                      version:
+                        type: integer
+                      caption_revision_id:
+                        type: [string, 'null']
+                        format: uuid
+                      locked:
+                        type: boolean
+                      source:
+                        type:
+                        - string
+                        - 'null'
+                    required:
+                    - id
+                    - collection_id
+                    - name
+                    - text
+                    - caption_revision_id
+                    - version
+                    - locked
+                    - source
+                  meta:
+                    type: object
+                required:
+                - data
+                - meta
+        default:
+          $ref: '#/components/responses/ApiError'
+    delete:
+      summary: Перенести исходник в корзину
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                expected_version:
+                  type: integer
+                  minimum: 1
+              required:
+              - expected_version
+      responses:
+        '200':
+          description: Результат
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
+                      version:
+                        type: integer
+                      trashed:
+                        type: boolean
+                      revision_count:
+                        type: integer
+                      export_count:
+                        type: integer
+                    required:
+                    - id
+                    - version
+                    - trashed
+                    - revision_count
+                    - export_count
+                  meta:
+                    type: object
+                required:
+                - data
+                - meta
+        default:
+          $ref: '#/components/responses/ApiError'
+  /api/images/{id}/permanent:
+    delete:
+      summary: Безвозвратное удаление исходника и его рабочих данных
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [expected_version, confirmed]
+              properties:
+                expected_version: { type: integer, minimum: 1 }
+                confirmed: { const: true }
+      responses:
+        '200': { description: Кадр и связанные данные удалены }
+        '202': { description: Запрос сохранён. Очистка продолжится в фоне }
+        '409': { description: Версия исходника изменилась }
+        '422': { description: Нет подтверждения или кадр входит в опубликованный набор }
+  /api/images/{id}/restore:
+    post:
+      summary: Восстановить исходник
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                expected_version:
+                  type: integer
+                  minimum: 1
+              required:
+              - expected_version
+      responses:
+        '200':
+          description: Результат
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
+                      version:
+                        type: integer
+                      trashed:
+                        type: boolean
+                      revision_count:
+                        type: integer
+                      export_count:
+                        type: integer
+                    required:
+                    - id
+                    - version
+                    - trashed
+                    - revision_count
+                    - export_count
+                  meta:
+                    type: object
+                required:
+                - data
+                - meta
+        default:
+          $ref: '#/components/responses/ApiError'
+  /api/images/{id}/generate-caption:
+    post:
+      summary: Получить описание готового кадра или области исходника в LM Studio
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+        - {name: Idempotency-Key, in: header, required: true, schema: {type: string}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [frame_crop_version, language, goal, detail]
+              dependentRequired:
+                frame_item_id: [frame_artifact_id]
+                frame_artifact_id: [frame_item_id]
+              properties:
+                frame_crop_version: {type: integer, minimum: 0}
+                frame_item_id: {type: string, format: uuid}
+                frame_artifact_id: {type: string, format: uuid, description: Текущее готовое изображение выбранного кадра}
+                language: {enum: [en, ru]}
+                goal: {enum: [character, clothing, style]}
+                detail: {enum: [short, detailed]}
+                format: {enum: [sentence, tags]}
+                trigger: {type: string, maxLength: 80}
+      responses:
+        '202': {description: 'Идентификатор задания для GET /api/lm-requests/{job}'}
+        '409': {description: Рамка изменилась}
+  /api/images/{id}/caption/apply:
+    post:
+      summary: Применить полученный текст к исходнику с проверкой рамки и версии
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+        - {name: Idempotency-Key, in: header, required: true, schema: {type: string}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [job_id, expected_version]
+              properties:
+                job_id: {type: string, format: uuid}
+                expected_version: {type: integer, minimum: 1}
+                expected_caption_revision_id:
+                  type: [string, 'null']
+                  format: uuid
+                  description: При передаче этого поля проверяется ревизия подписи. Значение null означает, что подписи ещё нет. Без поля проверяется версия исходника.
+      responses:
+        '200': {description: Активная подпись с caption_revision_id и текущей версией исходника}
+        '409': {description: Изменилась проверяемая ревизия подписи или версия исходника}
+        '422': {description: Изображение или исходная рамка изменились после запроса}
+  /api/images/{id}/caption:
+    get:
+      summary: Исходная подпись кадра
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Результат
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
+                      collection_id:
+                        type: string
+                        format: uuid
+                      name:
+                        type: string
+                      text:
+                        type: string
+                      caption_revision_id:
+                        type: [string, 'null']
+                        format: uuid
+                      version:
+                        type: integer
+                      locked:
+                        type: boolean
+                      source:
+                        type:
+                        - string
+                        - 'null'
+                    required:
+                    - id
+                    - collection_id
+                    - name
+                    - text
+                    - version
+                    - caption_revision_id
+                    - locked
+                    - source
+                  meta:
+                    type: object
+                required:
+                - data
+                - meta
+        default:
+          $ref: '#/components/responses/ApiError'
+    patch:
+      summary: Сохранить ручную версию подписи
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                expected_version:
+                  type: integer
+                  minimum: 1
+                text:
+                  type:
+                  - string
+                  - 'null'
+                frame_item_id: {type: string, format: uuid}
+                frame_artifact_id: {type: string, format: uuid}
+              dependentRequired:
+                frame_item_id: [frame_artifact_id]
+                frame_artifact_id: [frame_item_id]
+              required:
+              - expected_version
+              - text
+      responses:
+        '200':
+          description: Результат
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      caption_revision_id:
+                        type: string
+                        format: uuid
+                      version:
+                        type: integer
+                      locked:
+                        type: boolean
+                      source:
+                        type: string
+                    required:
+                    - caption_revision_id
+                    - version
+                    - locked
+                    - source
+                  meta:
+                    type: object
+                required:
+                - data
+                - meta
+        default:
+          $ref: '#/components/responses/ApiError'
+  /api/collections/{collection}/draft-options:
+    parameters:
+      - {name: collection, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      summary: Готовые варианты из однокадровых наборов с подтверждённым описанием этого PNG
+      responses:
+        '200': {description: 'Одна строка на исходник. Варианты содержат source_item_id, caption_revision_id и profile_id исходного набора.'}
+        '404': {$ref: '#/components/responses/ApiError'}
+    post:
+      summary: Получить готовые изображения и их описания для сборки набора
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [asset_ids]
+              properties:
+                asset_ids: {type: array, items: {type: string, format: uuid}, minItems: 1, maxItems: 2000}
+                for_inclusion: {type: boolean, description: Проверить технические ограничения и вернуть technical_block для каждого исходника.}
+      responses:
+        '200': {description: 'data содержит исходники, готовые варианты (matches_workspace отмечает совпадение рамки, matches_adjusted_crop — предложенного сдвига) и workspace_crop с frame, normalized, key, adjusted и reason. Непустой key позволяет выбрать показанную обрезку при создании. Для маски, ожидающей подтверждения, поле mask_review содержит revision, normalized и source.'}
+  /api/images/{id}/prepared-frames/{artifact}:
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      - {name: artifact, in: path, required: true, schema: {type: string, format: uuid}}
+    delete:
+      summary: Удалить выбранный вариант обработки исходника
+      responses:
+        '200': {description: 'Вариант удалён из каталога. retained указывает, используется ли файл существующим набором или заданием.'}
+  /api/collections/{collection}/drafts:
+    get:
+      summary: Список ручных наборов
+      parameters:
+      - {name: asset_id, in: query, schema: {type: string, format: uuid}, description: Добавить к каждому набору список items с записью указанного исходника или пустой список.}
+      - name: collection
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Результат
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                          format: uuid
+                        collection_id:
+                          type: string
+                          format: uuid
+                        name:
+                          type: string
+                        version:
+                          type: integer
+                        items_count: {type: integer, minimum: 0}
+                        items:
+                          type: array
+                          maxItems: 1
+                          items:
+                            type: object
+                            properties:
+                              id: {type: string, format: uuid}
+                              version: {type: integer}
+                              included: {type: boolean}
+                              artifact_id: {type: [string, 'null'], format: uuid}
+                              caption: {type: [string, 'null']}
+                        cover_thumbnail_id: {type: [string, 'null'], format: uuid}
+                      required:
+                      - id
+                      - collection_id
+                      - name
+                      - version
+                  meta:
+                    type: object
+                required:
+                - data
+                - meta
+        default:
+          $ref: '#/components/responses/ApiError'
+    post:
+      summary: Новый набор из выбранных кадров
+      parameters:
+      - name: collection
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: Idempotency-Key
+        in: header
+        required: false
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                require_included: {type: boolean, description: 'Явно включить выбранные кадры. Если есть технический запрет, вернуть 422 и отменить создание.'}
+                profile_id:
+                  type: string
+                  description: Идентификатор доступного профиля из /api/trainer-profiles.
+                  default: universal-image-caption-v1
+                frames:
+                  type: array
+                  description: Выбор изображения для каждого исходника. Пустой artifact без workspace_crop_key означает исходное изображение.
+                  items: {$ref: '#/components/schemas/DraftFrameChoice'}
+                asset_ids:
+                  type: array
+                  items:
+                    type: string
+                    format: uuid
+              required:
+              - name
+              - asset_ids
+      responses:
+        '201':
+          description: Результат
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
+                      collection_id:
+                        type: string
+                        format: uuid
+                      name:
+                        type: string
+                      version:
+                        type: integer
+                    required:
+                    - id
+                    - collection_id
+                    - name
+                    - version
+                  meta:
+                    type: object
+                required:
+                - data
+                - meta
+        default:
+          $ref: '#/components/responses/ApiError'
+  /api/drafts/{draft}:
+    get:
+      summary: Набор и независимый состав
+      parameters:
+      - name: draft
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Результат
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
+                      collection_id:
+                        type: string
+                        format: uuid
+                      name:
+                        type: string
+                      version:
+                        type: integer
+                      items:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            remaining: {$ref: '#/components/schemas/FramePreparationSteps'}
+                            thumbnail_id: {type: [string, 'null'], format: uuid}
+                          required: [remaining]
+                      trigger: {type: [string, 'null'], description: Общее триггерное слово для экспортных TXT.}
+                    required:
+                    - id
+                    - collection_id
+                    - name
+                    - version
+                    - items
+                  meta:
+                    type: object
+                required:
+                - data
+                - meta
+        default:
+          $ref: '#/components/responses/ApiError'
+  /api/drafts/{draft}/trigger:
+    patch:
+      summary: Сохранить общее триггерное слово для экспортных подписей набора
+      parameters:
+      - {name: draft, in: path, required: true, schema: {type: string, format: uuid}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [expected_version, trigger]
+              properties:
+                expected_version: {type: integer, minimum: 1}
+                trigger: {type: [string, 'null'], maxLength: 80, description: Одно слово из букв и цифр с возможными дефисами и подчёркиваниями. null снимает настройку.}
+            example: {expected_version: 12, trigger: lexa_person}
+      responses:
+        '200': {description: 'data содержит id, trigger и version черновика.'}
+        '409': {description: Версия набора изменилась.}
+        default: {$ref: '#/components/responses/ApiError'}
+  /api/drafts/{draft}/items:
+    post:
+      summary: Включить новый кадр в существующий черновик
+      parameters:
+      - {name: draft, in: path, required: true, schema: {type: string, format: uuid}}
+      - {name: Idempotency-Key, in: header, schema: {type: string}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [frame]
+              properties:
+                frame: {$ref: '#/components/schemas/DraftFrameChoice'}
+      responses:
+        '201': {description: 'data содержит добавленный элемент с included=true и его версией.'}
+        '409': {description: Исходник уже состоит в этом наборе или выбранный вариант изменился.}
+        '422': {description: Кадр технически заблокирован или не принадлежит коллекции.}
+        default: {$ref: '#/components/responses/ApiError'}
+  /api/drafts/{draft}/items/{item}:
+    patch:
+      summary: Включение и закрепление кадра
+      parameters:
+      - name: draft
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: item
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                expected_version:
+                  type: integer
+                  minimum: 1
+                included:
+                  type: boolean
+                pinned:
+                  type: boolean
+              required:
+              - expected_version
+      responses:
+        '200':
+          description: Результат
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
+                      asset_id:
+                        type: string
+                        format: uuid
+                      included:
+                        type: boolean
+                      pinned:
+                        type: boolean
+                      version:
+                        type: integer
+                    required:
+                    - id
+                    - asset_id
+                    - included
+                    - pinned
+                    - version
+                  meta:
+                    type: object
+                required:
+                - data
+                - meta
+        default:
+          $ref: '#/components/responses/ApiError'
+  /api/media/{id}:
+    get:
+      summary: Файл текущего владельца
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Содержимое оригинала или опубликованного артефакта
+        '404':
+          description: Файл недоступен
+  /api/jobs/{id}:
+    get:
+      summary: Версия задания и счётчики элементов
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Состояние задания, counts, terminal_items и percent
+  /api/jobs/{id}/pause:
+    post:
+      summary: Команда задания pause
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Задание с текущей версией
+        default:
+          $ref: '#/components/responses/ApiError'
+  /api/jobs/{id}/resume:
+    post:
+      summary: Команда задания resume
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Задание с текущей версией
+        default:
+          $ref: '#/components/responses/ApiError'
+  /api/jobs/{id}/cancel:
+    post:
+      summary: Команда задания cancel
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Задание с текущей версией
+        default:
+          $ref: '#/components/responses/ApiError'
+  /api/jobs/{id}/retry-failed:
+    post:
+      summary: Команда задания retry-failed
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '202':
+          description: Задание с текущей версией
+        default:
+          $ref: '#/components/responses/ApiError'
+  /api/attempts/{id}/confirm-stopped:
+    post:
+      summary: Подтвердить остановку внешней операции
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                confirmed:
+                  const: true
+              required:
+              - confirmed
+      responses:
+        '204':
+          description: GPU освобождён
+        default:
+          $ref: '#/components/responses/ApiError'
+  /api/realtime/ticket:
+    post:
+      summary: Билет на разрешённые комнаты
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                rooms:
+                  type: array
+                  minItems: 1
+                  maxItems: 32
+                  uniqueItems: true
+                  items:
+                    type: string
+                    maxLength: 80
+              required:
+              - rooms
+      responses:
+        '200':
+          description: Подписанный JWT, expires_at в секундах Unix
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      ticket:
+                        type: string
+                      expires_at:
+                        type: integer
+                    required:
+                    - ticket
+                    - expires_at
+                  meta:
+                    type: object
+                required:
+                - data
+                - meta
+        '403':
+          description: Запрошена недоступная комната
+        default:
+          $ref: '#/components/responses/ApiError'
+  /internal/workers/register:
+    post:
+      summary: Регистрация процесса
+      security:
+      - workerBearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                stages:
+                  type: array
+                  items:
+                    type: string
+              required:
+              - stages
+      responses:
+        '200':
+          description: worker_id, capabilities, server_time
+        default:
+          $ref: '#/components/responses/ApiError'
+  /internal/workers/{id}/heartbeat:
+    post:
+      summary: Heartbeat процесса
+      security:
+      - workerBearer: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '204':
+          description: Worker зарегистрирован
+        default:
+          $ref: '#/components/responses/ApiError'
+  /internal/tasks/claim:
+    post:
+      summary: Атомарная аренда
+      security:
+      - workerBearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: ./worker/claim.schema.json
+      responses:
+        '200':
+          description: Снимок входов и токен попытки
+          content:
+            application/json:
+              schema:
+                $ref: ./worker/assignment.schema.json
+        '204':
+          description: Работа отсутствует
+        default:
+          $ref: '#/components/responses/ApiError'
+  /internal/attempts/{id}/heartbeat:
+    post:
+      summary: Срок аренды и команда
+      security:
+      - workerBearer: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: ./worker/heartbeat.schema.json
+      responses:
+        '200':
+          description: Срок аренды и команда
+        default:
+          $ref: '#/components/responses/ApiError'
+  /internal/attempts/{id}/complete:
+    post:
+      summary: Устойчивая квитанция
+      security:
+      - workerBearer: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: header
+        name: Idempotency-Key
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: ./worker/complete.schema.json
+      responses:
+        '202':
+          description: Устойчивая квитанция
+        default:
+          $ref: '#/components/responses/ApiError'
+  /internal/attempts/{id}/fail:
+    post:
+      summary: Причина записана
+      security:
+      - workerBearer: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: ./worker/fail.schema.json
+      responses:
+        '204':
+          description: Причина записана
+        default:
+          $ref: '#/components/responses/ApiError'
+  /internal/attempts/{id}:
+    get:
+      summary: Принятый receipt и состояние попытки
+      security:
+      - workerBearer: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: header
+        name: X-Lease-Token
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: status, receipt_id
+  /api/drafts/{draft}/items/{item}/caption:
+    parameters:
+      - { in: path, name: draft, required: true, schema: { type: string, format: uuid } }
+      - { in: path, name: item, required: true, schema: { type: string, format: uuid } }
+    get:
+      summary: Активная подпись элемента текущего владельца
+      responses:
+        '200': { $ref: '#/components/responses/Caption' }
+        default: { $ref: '#/components/responses/ApiError' }
+    patch:
+      summary: Сохранить ручную подпись и заблокировать автоматическую замену
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [text, expected_version], properties: { text: { type: string }, expected_version: { type: integer, minimum: 1 } } }
+            example: { text: 'portrait, red hair', expected_version: 1 }
+      responses:
+        '200': { $ref: '#/components/responses/Caption' }
+        '409': { $ref: '#/components/responses/VersionConflict' }
+        default: { $ref: '#/components/responses/ApiError' }
+  /api/collections:
+    get:
+      summary: Коллекции текущего владельца
+      parameters:
+        - { in: query, name: state, schema: { enum: [active, archived, trash] } }
+        - { in: query, name: q, schema: { type: string } }
+        - { in: query, name: cursor, schema: { type: string } }
+        - { in: query, name: limit, schema: { type: integer, minimum: 1, maximum: 200 } }
+      responses:
+        '200':
+          description: Страница коллекций. Каждая запись содержит число активных кадров и обложку из последней готовой миниатюры. Для корзины обложка отсутствует.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      allOf:
+                        - { $ref: '#/components/schemas/Collection' }
+                        - type: object
+                          required: [assets_count, cover_thumbnail_id]
+                          properties:
+                            assets_count: { type: integer, minimum: 0 }
+                            cover_thumbnail_id: { type: [string, 'null'], format: uuid }
+                  meta: { type: object, properties: { next_cursor: { type: [string, 'null'] } } }
+              example: { data: [], meta: { next_cursor: null } }
+        default: { $ref: '#/components/responses/ApiError' }
+    post:
+      summary: Создать коллекцию
+      parameters:
+        - { in: header, name: Idempotency-Key, required: false, description: Ключ одного создания на 24 часа, schema: { type: string, minLength: 1, maxLength: 255 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [name], properties: { name: { type: string }, image_kind: { type: string }, description: { type: [string, 'null'] } }, example: { name: Алиса } }
+      responses:
+        '201': { $ref: '#/components/responses/Collection' }
+        '409': { $ref: '#/components/responses/IdempotencyConflict' }
+        default: { $ref: '#/components/responses/ApiError' }
+  /api/collections/{id}:
+    parameters:
+      - { in: path, name: id, required: true, schema: { type: string, format: uuid } }
+    get:
+      summary: Прочитать коллекцию
+      responses:
+        '200': { $ref: '#/components/responses/Collection' }
+        default: { $ref: '#/components/responses/ApiError' }
+    patch:
+      summary: Изменить поля или признак архива
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [expected_version], properties: { name: { type: string }, description: { type: [string, 'null'] }, image_kind: { type: string }, archived: { type: boolean }, crop_resolution: { $ref: '#/components/schemas/CropResolution' }, expected_version: { type: integer, minimum: 1 } }, example: { expected_version: 1, archived: true } }
+      responses:
+        '200': { $ref: '#/components/responses/Collection' }
+        '409': { $ref: '#/components/responses/VersionConflict' }
+        default: { $ref: '#/components/responses/ApiError' }
+    delete:
+      summary: Переместить в корзину
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [expected_version], properties: { expected_version: { type: integer, minimum: 1 } }, example: { expected_version: 1 } }
+      responses:
+        '200': { $ref: '#/components/responses/Collection' }
+        '409': { $ref: '#/components/responses/VersionConflict' }
+        default: { $ref: '#/components/responses/ApiError' }
+  /api/collections/{id}/restore:
+    parameters:
+      - { in: path, name: id, required: true, schema: { type: string, format: uuid } }
+    post:
+      summary: Восстановить из корзины
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [expected_version], properties: { expected_version: { type: integer, minimum: 1 } }, example: { expected_version: 1 } }
+      responses:
+        '200': { $ref: '#/components/responses/Collection' }
+        '409': { $ref: '#/components/responses/VersionConflict' }
+        default: { $ref: '#/components/responses/ApiError' }
+  /internal/ready:
+    get:
+      summary: Готовность Laravel для worker на внутреннем listener
+      security: [{ workerBearer: [] }]
+      responses:
+        '200': { description: Готов, content: { application/json: { example: { status: ready } } } }
+        '401': { $ref: '#/components/responses/ApiError' }
+        '503': { description: База недоступна }
+
   /api/health:
     get:
       summary: Снимок доступности зависимостей
@@ -32,6 +1586,12 @@ paths:
         default:
           $ref: '#/components/responses/ApiError'
   /api/bootstrap:
+    post:
+      summary: Обновить локальную сессию с действующим CSRF-токеном
+      responses:
+        '200': { description: Сессия обновлена, content: { application/json: { example: { data: { capabilities: [health, collections, draft_captions], limits: {} }, meta: {} } } } }
+        '419': { $ref: '#/components/responses/ApiError' }
+        '403': { $ref: '#/components/responses/ApiError' }
     get:
       summary: Открыть локальную сессию студии
       responses:
@@ -51,12 +1611,1240 @@ paths:
                       limits: { type: object }
                   meta: { type: object }
               example:
-                data: { capabilities: [health], limits: {} }
+                data: { capabilities: [health, collections, draft_captions], limits: {} }
                 meta: {}
         default:
           $ref: '#/components/responses/ApiError'
+  /api/drafts/{draft}/items/{item}/geometry:
+    parameters:
+      - {name: draft, in: path, required: true, schema: {type: string, format: uuid}}
+      - {name: item, in: path, required: true, schema: {type: string, format: uuid}}
+    patch:
+      summary: Геометрия итогового кадра
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object}
+            example: {"expected_version":1,"crop":[0,0,0.5,1],"max_edge":512}
+      responses:
+        '200':
+          description: Геометрия итогового кадра
+        default: {$ref: '#/components/responses/ApiError'}
+  /api/drafts/{draft}/preflight:
+    parameters:
+      - {name: draft, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      summary: Проверить версию, хеши изображений и подписи
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object}
+            example: {"expected_version":4,"unsaved_edits":false}
+      responses:
+        '200':
+          description: Готовность набора и список errors с полями code, message_ru и необязательным item_id.
+        default: {$ref: '#/components/responses/ApiError'}
+  /api/drafts/{draft}/publish:
+    parameters:
+      - {name: draft, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      summary: Опубликовать проверенный снимок
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object}
+            example: {"expected_version":4,"unsaved_edits":false,"hash":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","confirmed_warnings":["UNVERIFIED_TRAINER"]}
+      responses:
+        '201':
+          description: Опубликовать проверенный снимок
+        default: {$ref: '#/components/responses/ApiError'}
+  /api/collections/{collection}/revisions:
+    parameters:
+      - {name: collection, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      summary: Версии и изменения состава
+      responses:
+        '200':
+          description: Доступные опубликованные версии с draft_id, названием, датой публикации, числом кадров и изменениями состава
+        default: {$ref: '#/components/responses/ApiError'}
+  /api/revisions/{revision}:
+    parameters:
+      - {name: revision, in: path, required: true, schema: {type: string, format: uuid}}
+    delete:
+      summary: Удалить выбранную публикацию из доступных версий
+      responses:
+        '204': {description: Версия удалена. Существующие экспорты и черновики сохранены.}
+        default: {$ref: '#/components/responses/ApiError'}
+  /api/revisions/{revision}/fork:
+    parameters:
+      - {name: revision, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      summary: Создать независимый черновик
+      responses:
+        '201':
+          description: Создать независимый черновик
+        default: {$ref: '#/components/responses/ApiError'}
+  /api/revisions/{revision}/exports:
+    parameters:
+      - {name: revision, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      summary: Подготовить папку или ZIP опубликованной версии
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                format: {type: string, enum: [folder, zip], default: folder}
+      responses:
+        '202':
+          description: Новый или уже существующий экспорт запрошенного формата
+        default: {$ref: '#/components/responses/ApiError'}
+  /api/exports/{export}:
+    parameters:
+      - {name: export, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      summary: Проверить состояние сборки экспорта
+      responses:
+        '200': {description: Состояние экспорта с полями error_code и error_message при сбое}
+        default: {$ref: '#/components/responses/ApiError'}
+  /api/collections/{collection}/exports:
+    parameters:
+      - {name: collection, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      summary: Экспорты опубликованных версий
+      responses:
+        '200':
+          description: Экспорты опубликованных версий
+        default: {$ref: '#/components/responses/ApiError'}
+  /api/exports/{export}/zip:
+    parameters:
+      - {name: export, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      summary: Собрать ZIP готовой папки
+      responses:
+        '202':
+          description: Собрать ZIP готовой папки
+        default: {$ref: '#/components/responses/ApiError'}
+  /api/exports/{export}/download:
+    parameters:
+      - {name: export, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      summary: Скачать готовый ZIP владельца
+      responses:
+        '200':
+          description: Скачать готовый ZIP владельца
+          content:
+            application/zip:
+              schema: {type: string, format: binary}
+        default: {$ref: '#/components/responses/ApiError'}
+  /api/integrations/lm-studio:
+    get:
+      summary: Настройки без токена
+      responses:
+        '200':
+          description: Настройки без токена
+        default: {$ref: '#/components/responses/ApiError'}
+    put:
+      summary: Сохранить версию настроек
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [expected_version, base_url, model]
+              properties:
+                expected_version: {type: integer, minimum: 0}
+                base_url: {type: string, format: uri}
+                native_url: {type: [string, 'null'], format: uri}
+                confirmed_external_url: {type: [string, 'null'], description: Явно подтверждённый внешний base_url}
+                model: {type: string}
+                timeout: {type: integer, minimum: 5, maximum: 600}
+                token: {type: [string, 'null'], writeOnly: true}
+            example: {"expected_version":0,"base_url":"http://host.docker.internal:1234/v1","model":"local-vision","timeout":180}
+      responses:
+        '200':
+          description: Сохранить версию настроек
+        default: {$ref: '#/components/responses/ApiError'}
+  /api/integrations/lm-studio/state:
+    get:
+      summary: Состояние паузы и занятого GPU
+      responses:
+        '200':
+          description: Состояние паузы и занятого GPU с полями reason и error_message. auto_check показывает, подлежит ли попытка автоматической проверке простоя.
+        default: {$ref: '#/components/responses/ApiError'}
+  /api/collections/{collection}/lm-studio/check:
+    parameters:
+      - {name: collection, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      summary: Проверить соединение из Python-контейнера
+      responses:
+        '202':
+          description: Проверить соединение из Python-контейнера
+        default: {$ref: '#/components/responses/ApiError'}
+  /api/collections/{collection}/lm-studio/vision:
+    parameters:
+      - {name: collection, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      summary: Проверить модель с изображением
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object}
+            example: {"asset_id":"00000000-0000-4000-8000-000000000003"}
+      responses:
+        '202':
+          description: Проверить модель с изображением
+        default: {$ref: '#/components/responses/ApiError'}
+  /api/lm-requests/{job}:
+    parameters:
+      - {name: job, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      summary: Статус и публичный результат запроса
+      responses:
+        '200':
+          description: Статус и публичный результат запроса с полями error и error_message. Поле gpu_wait_message содержит подсказку, если выдача задания требует подтверждения остановки предыдущего вычисления на GPU. В остальных случаях его значение равно null.
+        default: {$ref: '#/components/responses/ApiError'}
+  /api/drafts/{draft}/items/{item}/generate-caption:
+    parameters:
+      - {name: draft, in: path, required: true, schema: {type: string, format: uuid}}
+      - {name: item, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      summary: Создать подпись для итогового кадра
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object}
+            example: {"expected_version":4,"language":"en","goal":"character","detail":"short","format":"sentence","trigger":"mycharacter"}
+      responses:
+        '202':
+          description: Создать подпись для итогового кадра
+        default: {$ref: '#/components/responses/ApiError'}
+  /internal/lm-recovery:
+    get:
+      summary: Получить параметры проверки удержанного слота LM Studio
+      security: [{workerBearer: []}]
+      responses:
+        '200':
+          description: ID попытки, started_ms, issued_at, model, base_url, native_url, token, comfy_url и comfy_configured из студии.
+        '204': {description: Подходящей попытки нет}
+        default: {$ref: '#/components/responses/ApiError'}
+  /internal/attempts/{id}/lm-idle:
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      summary: Подтвердить простой модели и освободить слот этой попытки
+      security: [{workerBearer: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [model, issued_at, last_used_ms, status, queued, comfy_url, comfy_status]
+              properties:
+                model: {type: string}
+                issued_at: {type: integer}
+                last_used_ms: {type: integer}
+                status: {type: string, enum: [idle]}
+                queued: {type: integer, enum: [0]}
+                comfy_url: {type: string}
+                comfy_status: {type: string, enum: [empty, not_listening]}
+      responses:
+        '204': {description: Проверка завершена. Повтор для прежней попытки допустим.}
+        default: {$ref: '#/components/responses/ApiError'}
+  /internal/attempts/{id}/lm-settings:
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      summary: Отдать настройки попытке с действующей арендой
+      security: [{workerBearer: []}]
+      parameters:
+        - {name: X-Lease-Token, in: header, required: true, schema: {type: string}}
+      responses:
+        '200':
+          description: Отдать настройки попытке с действующей арендой
+        default: {$ref: '#/components/responses/ApiError'}
+  /internal/attempts/{id}/lm-result:
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      summary: Принять идемпотентный результат попытки
+      security: [{workerBearer: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object}
+            example: {"lease_token":"lease-token","result":{"api":"available","models":["local-vision"],"latency_ms":10}}
+      responses:
+        '204':
+          description: Принять идемпотентный результат попытки
+        default: {$ref: '#/components/responses/ApiError'}
+  /api/drafts/{draft}/captions/{command}:
+    parameters:
+    - {"name":"draft","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}
+    - {"name":"command","in":"path","required":true,"schema":{"enum":["preview","generate"]}}
+    post:
+      summary: Предпросмотр или запуск выборочной генерации
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {"type":"object","required":["expected_version","mode"],"properties":{"expected_version":{"type":"integer","minimum":1},"mode":{"enum":["missing","automatic_only","selected_replace"]},"item_ids":{"type":"array","items":{"type":"string","format":"uuid"}},"replace_locked":{"type":"boolean"},"language":{"enum":["en","ru"]}}}
+      responses:
+        '200':
+          description: Результат операции
+          content:
+            application/json:
+              example: {"data":{"rows":[],"jobs":[]}}
+        '202':
+          description: Задание принято
+          content:
+            application/json:
+              example: {"data":{"rows":[],"jobs":[]}}
+        '404': {$ref: '#/components/responses/ApiError'}
+        '409': {$ref: '#/components/responses/ApiError'}
+        '422': {$ref: '#/components/responses/ApiError'}
+  /api/drafts/{draft}/items/{item}/proposals:
+    parameters:
+    - {"name":"draft","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}
+    - {"name":"item","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}
+    get:
+      summary: Предложения подписей
+      responses:
+        '200':
+          description: Результат операции
+          content:
+            application/json:
+              example: {"data":[]}
+        '404': {$ref: '#/components/responses/ApiError'}
+  /api/drafts/{draft}/items/{item}/proposals/{proposal}:
+    parameters:
+    - {"name":"draft","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}
+    - {"name":"item","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}
+    - {"name":"proposal","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}
+    post:
+      summary: Применить или отклонить предложение
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {"type":"object","required":["expected_version","decision"],"properties":{"expected_version":{"type":"integer","minimum":1},"decision":{"enum":["apply","dismiss"]}}}
+      responses:
+        '200':
+          description: Результат операции
+          content:
+            application/json:
+              example: {"data":true}
+        '404': {$ref: '#/components/responses/ApiError'}
+        '409': {$ref: '#/components/responses/ApiError'}
+        '422': {$ref: '#/components/responses/ApiError'}
+  /api/collections/{collection}/analysis:
+    parameters:
+    - {"name":"collection","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}
+    get:
+      summary: Качество, сигналы персонажей, дубли и сравнение с эталонами
+      responses:
+        '200':
+          description: Результат операции
+          content:
+            application/json:
+              example: {"frames":[],"duplicates":[]}
+        '404': {$ref: '#/components/responses/ApiError'}
+  /api/collections/{collection}/analysis/{stage}:
+    parameters:
+    - {"name":"collection","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}
+    - {"name":"stage","in":"path","required":true,"schema":{"enum":["cv_quality","cv_people","cv_embedding","cv_yoloe"]}}
+    post:
+      summary: Поставить анализ в очередь с проверкой кеша
+      responses:
+        '202':
+          description: Задание принято
+          content:
+            application/json:
+              example: {"job_id":null,"queued":0,"cached":12,"running":0}
+        '404': {$ref: '#/components/responses/ApiError'}
+        '409': {$ref: '#/components/responses/ApiError'}
+        '422': {$ref: '#/components/responses/ApiError'}
+  /api/images/{id}/analysis/yoloe:
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      summary: Состояние поиска фигур на одном кадре с учётом пакетных заданий
+      responses:
+        '200': &frameDetection
+          description: Состояние попытки, версия исходника и найденные фигуры в нормализованных координатах
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    required: [version, available, status, analysis_key, boxes]
+                    properties:
+                      version: {type: integer}
+                      available: {type: boolean}
+                      status: {type: string}
+                      analysis_key: {type: string}
+                      boxes: {type: array, items: {type: object, properties: {box: {type: array, minItems: 4, maxItems: 4, items: {type: number}}, confidence: {type: number}}}}
+    post:
+      summary: Запустить поиск YOLOE на одном кадре или получить текущий результат
+      responses:
+        '200': *frameDetection
+        '503': {$ref: '#/components/responses/ApiError'}
+  /api/images/{id}/analysis/yoloe-mask:
+    parameters:
+    - {"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}
+    post:
+      summary: Подготовить PNG маски выбранной фигуры YOLOE
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [analysis_key, instance]
+              properties:
+                analysis_key: {type: string, pattern: '^[a-f0-9]{64}$'}
+                instance: {type: integer, minimum: 0, maximum: 1023}
+      responses:
+        '200': {description: 'Готовая маска: artifact, confidence, model_version'}
+        '202': {description: 'В очереди: job_id'}
+        '404': {$ref: '#/components/responses/ApiError'}
+        '422': {$ref: '#/components/responses/ApiError'}
+        '503': {$ref: '#/components/responses/ApiError'}
+  /api/images/{id}/person-count:
+    parameters:
+    - {"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}
+    get:
+      summary: Получить кадр для ручной проверки числа персонажей
+      responses:
+        '200':
+          description: Название, версия исходника и текущее решение по числу персонажей
+          content:
+            application/json:
+              example: {"data":{"name":"frame.jpg","version":3,"person":{"automatic":"needs_review","decision":"unchecked","count":1,"detected_count":1,"reason":null,"corrected":false,"can_undo":false}}}
+        '404': {$ref: '#/components/responses/ApiError'}
+    post:
+      summary: Исправить количество персонажей
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {"type":"object","required":["expected_version","corrected_person_count","reason"],"properties":{"expected_version":{"type":"integer","minimum":1},"corrected_person_count":{"type":"integer","minimum":0,"maximum":1024},"reason":{"type":"string"}}}
+      responses:
+        '200':
+          description: Результат операции
+          content:
+            application/json:
+              example: {"automatic":"needs_review","decision":"single","count":1,"corrected":true,"can_undo":true}
+        '404': {$ref: '#/components/responses/ApiError'}
+        '409': {$ref: '#/components/responses/ApiError'}
+        '422': {$ref: '#/components/responses/ApiError'}
+  /api/images/{id}/person-count/undo:
+    parameters:
+    - {"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}
+    post:
+      summary: Отменить последнее исправление
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {"type":"object","required":["expected_version"],"properties":{"expected_version":{"type":"integer","minimum":1}}}
+      responses:
+        '200':
+          description: Результат операции
+          content:
+            application/json:
+              example: {"automatic":"needs_review","decision":"needs_review","count":null,"corrected":false,"can_undo":false}
+        '404': {$ref: '#/components/responses/ApiError'}
+        '409': {$ref: '#/components/responses/ApiError'}
+        '422': {$ref: '#/components/responses/ApiError'}
+  /api/images/{id}/similarity:
+    parameters:
+    - {"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}
+    patch:
+      summary: Выбрать эталон или сохранить вердикт сходства
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {"type":"object","required":["expected_version"],"properties":{"expected_version":{"type":"integer","minimum":1},"reference":{"type":"boolean"},"verdict":{"enum":["same","different"]}}}
+      responses:
+        '204':
+          description: Операция выполнена
+        '404': {$ref: '#/components/responses/ApiError'}
+        '409': {$ref: '#/components/responses/ApiError'}
+        '422': {$ref: '#/components/responses/ApiError'}
+  /api/images/{id}/coverage:
+    parameters:
+    - {"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}
+    patch:
+      summary: Задать ручные признаки покрытия
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {"type":"object","required":["expected_version","tags"],"properties":{"expected_version":{"type":"integer","minimum":1},"tags":{"type":"object","properties":{"framing":{"type":"string"},"angle":{"type":"string"},"pose":{"type":"string"},"outfit":{"type":"string"},"background":{"type":"string"}},"additionalProperties":false}}}
+      responses:
+        '204':
+          description: Операция выполнена
+        '404': {$ref: '#/components/responses/ApiError'}
+        '409': {$ref: '#/components/responses/ApiError'}
+        '422': {$ref: '#/components/responses/ApiError'}
+  /api/collections/{collection}/recommendations:
+    parameters:
+    - {"name":"collection","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}
+    post:
+      summary: Сравнить три варианта состава
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {"type":"object","properties":{"limit":{"type":"integer","minimum":1,"maximum":2000},"pinned":{"type":"array","items":{"type":"string","format":"uuid"}},"draft_id":{"type":"string","format":"uuid"}}}
+      responses:
+        '200':
+          description: Результат операции
+          content:
+            application/json:
+              example: {"revision":"coverage-v1","variants":{"compact":{"ids":["5962c5bd-5d44-4056-9203-4f4e3e5582e5"],"coverage":{"format=квадрат":1},"reasons":{"5962c5bd-5d44-4056-9203-4f4e3e5582e5":"Добавляет формат"}},"balanced":{"ids":["5962c5bd-5d44-4056-9203-4f4e3e5582e5"],"coverage":{"format=квадрат":1},"reasons":{"5962c5bd-5d44-4056-9203-4f4e3e5582e5":"Добавляет формат"}},"diverse":{"ids":["5962c5bd-5d44-4056-9203-4f4e3e5582e5"],"coverage":{"format=квадрат":1},"reasons":{"5962c5bd-5d44-4056-9203-4f4e3e5582e5":"Добавляет формат"}}}}
+        '404': {$ref: '#/components/responses/ApiError'}
+        '409': {$ref: '#/components/responses/ApiError'}
+        '422': {$ref: '#/components/responses/ApiError'}
+  /api/images/{id}/protection:
+    parameters:
+    - {"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}
+    get:
+      summary: Текущая защитная маска кадра
+      responses:
+        '200':
+          description: Результат операции
+          content:
+            application/json:
+              example: {"version":1,"normalized":"5962c5bd-5d44-4056-9203-4f4e3e5582e5","mask":null,"crop":null,"crop_version":0}
+        '404': {$ref: '#/components/responses/ApiError'}
+    post:
+      summary: Сохранить новую защитную маску
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema: {"type":"object","required":["expected_version","margin"],"oneOf":[{"required":["mask"]},{"required":["clear"]}],"properties":{"expected_version":{"type":"integer","minimum":1},"mask":{"type":"string","format":"binary"},"clear":{"type":"boolean","const":true},"margin":{"type":"number","minimum":0,"maximum":0.5},"confirmed":{"type":"boolean"},"model":{"type":"string"},"model_version":{"type":"string"},"confidence":{"type":"number","minimum":0,"maximum":1}}}
+      responses:
+        '201':
+          description: Результат операции
+          content:
+            application/json:
+              example: {"data":{"id":"5962c5bd-5d44-4056-9203-4f4e3e5582e5","normalized_width":480,"normalized_height":480,"bounds":[0.2,0.1,0.8,0.95],"margin":0.02,"review_state":"needs_review"}}
+        '404': {$ref: '#/components/responses/ApiError'}
+        '409': {$ref: '#/components/responses/ApiError'}
+        '422': {$ref: '#/components/responses/ApiError'}
+  /api/images/{id}/protection/confirm:
+    parameters:
+    - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      summary: Подтвердить показанную маску персонажа на нормализованном исходнике
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [revision, normalized], properties: {revision: {type: string, format: uuid}, normalized: {type: string, format: uuid}}}
+      responses:
+        '204': {description: Подтверждение сохранено для этой версии маски.}
+        '404': {$ref: '#/components/responses/ApiError'}
+        '409': {$ref: '#/components/responses/ApiError'}
+        '422': {$ref: '#/components/responses/ApiError'}
+  /api/images/{id}/protection/mask:
+    parameters:
+    - {"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}
+    - {"name":"current","in":"query","description":"Ожидаемый идентификатор текущей маски","schema":{"type":"string","format":"uuid"}}
+    get:
+      summary: Получить PNG текущей маски
+      responses:
+        '200':
+          description: Результат операции
+          content:
+            image/png:
+              schema: {type: string, format: binary}
+        '404': {$ref: '#/components/responses/ApiError'}
+        '409': {$ref: '#/components/responses/ApiError'}
+  /internal/attempts/{id}/analysis-result:
+    parameters:
+    - {"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}
+    post:
+      summary: Принять результат по аренде worker
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {"type":"object","required":["lease_token","result"],"properties":{"lease_token":{"type":"string"},"result":{"type":"object"}}}
+      responses:
+        '204':
+          description: Операция выполнена
+        '404': {$ref: '#/components/responses/ApiError'}
+        '409': {$ref: '#/components/responses/ApiError'}
+        '422': {$ref: '#/components/responses/ApiError'}
+  /api/images/{id}/frame-crop:
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+    put:
+      summary: Сохранить положение, размер и пропорции рамки исходника
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [expected_version, rect, target]
+              properties:
+                expected_version: {type: integer, minimum: 0}
+                rect: {$ref: '#/components/schemas/SourceFrameRect'}
+                target: {type: array, minItems: 2, maxItems: 2, items: {type: integer, minimum: 1, maximum: 8192}}
+      responses:
+        '200': {description: 'data содержит crop (source, target, rect) и version рамки.'}
+        '404': {$ref: '#/components/responses/ApiError'}
+        '409': {$ref: '#/components/responses/ApiError'}
+        '422': {$ref: '#/components/responses/ApiError'}
+  /api/images/{id}/prepared-frames:
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      summary: Получить готовые кадры исходника для восстановления рамки
+      responses:
+        '200':
+          description: 'data содержит результаты от новых к старым. Для каждого возвращаются artifact, name, created_at, kind, source, rect и target в пикселях.'
+        '404': {$ref: '#/components/responses/ApiError'}
+  /api/images/{id}/frame-drafts:
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      summary: Получить действующую защиту, доступные черновики кадра и сохранённый результат
+      responses:
+        '200': {description: 'data содержит version, normalized, review_state и drafts с profile_id, версиями элементов, планами, изображениями и идентификаторами заданий'}
+  /api/images/{id}/geometry-plan:
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      summary: Предпросмотр для исходника до создания черновика
+      description: Для нового набора можно передать profile_id из каталога профилей.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: '#/paths/~1api~1drafts~1{draft}~1items~1{item}~1geometry-plan/post/requestBody/content/application~1json/schema'
+                - type: object
+                  properties:
+                    profile_id: {type: string, description: Идентификатор профиля нового набора из каталога.}
+      responses:
+        '200': {description: 'Варианты в data.options и состояние активной защиты в data.review_state'}
+        '409': {$ref: '#/components/responses/ApiError'}
+        '422': {$ref: '#/components/responses/ApiError'}
+  /api/images/{id}/geometry-plan/confirm:
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      summary: Создать черновик с одним кадром и применить проверенный вариант
+      parameters:
+        - {name: Idempotency-Key, in: header, schema: {type: string}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: '#/paths/~1api~1drafts~1{draft}~1items~1{item}~1geometry-plan~1confirm/post/requestBody/content/application~1json/schema'
+                - type: object
+                  properties:
+                    profile_id: {type: string, description: Идентификатор профиля нового набора из каталога.}
+      responses:
+        '200': {description: 'data содержит draft_id, item_id, version, plan и job_id (null для расширения фона)'}
+        '409': {$ref: '#/components/responses/ApiError'}
+        '422': {$ref: '#/components/responses/ApiError'}
+  /api/drafts/{draft}/items/{item}/geometry-plan:
+    parameters:
+      - {"name":"draft","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}
+      - {"name":"item","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}
+    post:
+      summary: Рассчитать варианты для действующей маски
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {"type":"object","properties":{"expected_version":{"type":"integer","minimum":1},"targets":{"type":"array","items":{"type":"array","items":{"type":"integer","minimum":1,"maximum":8192},"minItems":2,"maxItems":2},"minItems":1,"maxItems":12},"frame_rect":{"$ref":"#/components/schemas/SourceFrameRect"}},"required":["expected_version","targets"]}
+      responses:
+        '200':
+          description: Операция выполнена
+          content:
+            application/json:
+              schema: {"type":"object","properties":{"data":{"type":"object","properties":{"options":{"type":"array","items":{"$ref":"#/components/schemas/GeometryOption"}},"review_state":{"type":"string"}},"required":["options","review_state"]}},"required":["data"]}
+        '409': {$ref: '#/components/responses/ApiError'}
+        '422': {$ref: '#/components/responses/ApiError'}
+  /api/drafts/{draft}/items/{item}/geometry-plan/confirm:
+    parameters:
+      - {"name":"draft","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}
+      - {"name":"item","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}
+    post:
+      summary: Подтвердить вариант для текущей версии элемента
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {"type":"object","properties":{"expected_version":{"type":"integer","minimum":1},"targets":{"type":"array","items":{"type":"array","items":{"type":"integer","minimum":1,"maximum":8192},"minItems":2,"maxItems":2},"minItems":1,"maxItems":12},"key":{"type":"string","pattern":"^[a-f0-9]{64}$"},"confirmed":{"const":true},"crop_px":{"description":"Пользовательская рамка [x, y, ширина, высота] в нормализованном исходнике для варианта crop_scale","type":"array","minItems":4,"maxItems":4,"items":{"type":"integer","minimum":0}},"frame_rect":{"$ref":"#/components/schemas/SourceFrameRect"}},"required":["expected_version","targets","key","confirmed"]}
+      responses:
+        '200':
+          description: Операция выполнена
+          content:
+            application/json:
+              schema: {"type":"object","properties":{"data":{"type":"object","properties":{"version":{"type":"integer","minimum":1},"plan":{"$ref":"#/components/schemas/GeometryOption"}},"required":["version","plan"]}},"required":["data"]}
+        '409': {$ref: '#/components/responses/ApiError'}
+        '422': {$ref: '#/components/responses/ApiError'}
+  /api/drafts/{draft}/items/{item}/trainer-preview:
+    parameters:
+      - {"name":"draft","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}
+      - {"name":"item","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}
+    get:
+      summary: Предпросмотр геометрии AI Toolkit
+      responses:
+        '200':
+          description: Операция выполнена
+          content:
+            application/json:
+              schema: {"type":"object","properties":{"data":{"anyOf":[{"$ref":"#/components/schemas/TrainerPreview"},{"type":"null"}]}},"required":["data"]}
+        '404': {$ref: '#/components/responses/ApiError'}
+  /api/trainer-profiles:
+    get:
+      summary: Получить каталог профилей и доступные форматы экспорта
+      responses:
+        '200':
+          description: Операция выполнена
+          content:
+            application/json:
+              schema: {"type":"object","properties":{"data":{"type":"array","items":{"$ref":"#/components/schemas/TrainerProfileEntry"}}},"required":["data"]}
+        '404': {$ref: '#/components/responses/ApiError'}
+  /api/integrations/comfy:
+    get:
+      summary: Прочитать настройки ComfyUI
+      responses:
+        '200':
+          description: Операция выполнена
+          content:
+            application/json:
+              schema: {"type":"object","properties":{"data":{"$ref":"#/components/schemas/ComfySettings"}},"required":["data"]}
+        '404': {$ref: '#/components/responses/ApiError'}
+    put:
+      summary: Сохранить локальный адрес ComfyUI
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {"type":"object","properties":{"base_url":{"type":"string","format":"uri"},"expected_version":{"type":"integer","minimum":0}},"required":["base_url","expected_version"],"additionalProperties":false}
+      responses:
+        '200':
+          description: Операция выполнена
+          content:
+            application/json:
+              schema: {"type":"object","properties":{"data":{"$ref":"#/components/schemas/ComfySettings"}},"required":["data"]}
+        '409': {$ref: '#/components/responses/ApiError'}
+        '422': {$ref: '#/components/responses/ApiError'}
+  /api/integrations/comfy/check:
+    post:
+      summary: Проверить версию ComfyUI, узлы и наличие checkpoint
+      responses:
+        '200':
+          description: Операция выполнена
+          content:
+            application/json:
+              schema: {"type":"object","properties":{"data":{"$ref":"#/components/schemas/ComfyCheck"}},"required":["data"]}
+        '409': {$ref: '#/components/responses/ApiError'}
+        '422': {$ref: '#/components/responses/ApiError'}
+  /api/drafts/{draft}/items/{item}/outpaint:
+    parameters:
+      - {"name":"draft","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}
+      - {"name":"item","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}
+    post:
+      summary: Запустить подтверждённое расширение холста
+      parameters:
+        - {"name":"Idempotency-Key","in":"header","required":false,"schema":{"type":"string","minLength":1,"maxLength":255}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {"type":"object","properties":{"expected_version":{"type":"integer","minimum":1},"plan_key":{"type":"string","pattern":"^[a-f0-9]{64}$"},"seed":{"type":"integer","minimum":0,"maximum":2147483647}},"required":["expected_version","plan_key","seed"],"additionalProperties":false}
+      responses:
+        '202':
+          description: Задание принято
+          content:
+            application/json:
+              schema: {"type":"object","properties":{"data":{"$ref":"#/components/schemas/GenerationRun"}},"required":["data"]}
+        '409': {$ref: '#/components/responses/ApiError'}
+        '422': {$ref: '#/components/responses/ApiError'}
+    get:
+      summary: Получить последний запуск для текущего плана элемента
+      responses:
+        '200':
+          description: Запуск с текущей версией элемента набора или null
+          content:
+            application/json:
+              schema: {type: object, required: [data], properties: {data: {anyOf: [{allOf: [{$ref: '#/components/schemas/GenerationRun'}, {type: object, required: [item_version], properties: {item_version: {type: integer, minimum: 1}}}]}, {type: 'null'}]}}}
+        '404': {$ref: '#/components/responses/ApiError'}
+  /api/images/{id}/scene-removal:
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: listSceneRemovalVariants
+      summary: Готовые варианты для указанного исходника и маски от первого к последнему
+      parameters:
+        - {name: normalized_id, in: query, required: true, schema: {type: string, format: uuid}}
+        - {name: mask_revision_id, in: query, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '200':
+          description: Варианты и сохранённые в этой коллекции копии
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, artifact_id, saved_asset_id]
+                      properties:
+                        id: {type: string, format: uuid}
+                        artifact_id: {type: string, format: uuid}
+                        saved_asset_id: {anyOf: [{type: string, format: uuid}, {type: 'null'}]}
+        '404': {$ref: '#/components/responses/ApiError'}
+        '422': {$ref: '#/components/responses/ApiError'}
+    post:
+      operationId: removeScenePerson
+      summary: Восстановить фон внутри сохранённой маски через ComfyUI
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [normalized_id, mask_revision_id]
+              properties:
+                normalized_id: {type: string, format: uuid}
+                mask_revision_id: {type: string, format: uuid}
+                on_open: {type: boolean, description: При повторном открытии оставить историю пустой после удаления всех вариантов}
+                redraw_from:
+                  type: string
+                  format: uuid
+                  description: ID последнего готового варианта. Запрашивает новый сид для того же изображения и маски. Повторный запрос возвращает уже начатый вариант.
+      responses:
+        '202':
+          description: Запуск для текущих изображения и маски
+          content:
+            application/json:
+              schema: {type: object, required: [data], properties: {data: {$ref: '#/components/schemas/GenerationRun'}}}
+        '204': {description: Все варианты удалены. Новую генерацию можно запустить явно.}
+        '409': {$ref: '#/components/responses/ApiError'}
+        '422': {$ref: '#/components/responses/ApiError'}
+  /api/images/{id}/scene-removal/{variant}:
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      - {name: variant, in: path, required: true, schema: {type: string, format: uuid}}
+    delete:
+      operationId: deleteSceneVariant
+      summary: Удалить один готовый вариант удаления персонажа
+      responses:
+        '204': {description: Вариант удалён из истории}
+        '404': {$ref: '#/components/responses/ApiError'}
+        '409': {$ref: '#/components/responses/ApiError'}
+  /api/generation-runs/{id}:
+    parameters:
+      - {"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}
+    get:
+      summary: Получить состояние запуска
+      responses:
+        '200':
+          description: Операция выполнена
+          content:
+            application/json:
+              schema: {"type":"object","properties":{"data":{"$ref":"#/components/schemas/GenerationRun"}},"required":["data"]}
+        '404': {$ref: '#/components/responses/ApiError'}
+  /api/generation-runs/{id}/reconcile:
+    parameters:
+      - {"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}
+    post:
+      summary: Сверить собственный запуск с очередью и историей ComfyUI
+      responses:
+        '200':
+          description: Операция выполнена
+          content:
+            application/json:
+              schema: {"type":"object","properties":{"data":{"$ref":"#/components/schemas/GenerationRun"}},"required":["data"]}
+        '409': {$ref: '#/components/responses/ApiError'}
+        '422': {$ref: '#/components/responses/ApiError'}
+  /api/generation-runs/{id}/cancel:
+    parameters:
+      - {"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}
+    post:
+      summary: Отменить собственный запуск
+      responses:
+        '200':
+          description: Операция выполнена
+          content:
+            application/json:
+              schema: {"type":"object","properties":{"data":{"$ref":"#/components/schemas/GenerationRun"}},"required":["data"]}
+        '409': {$ref: '#/components/responses/ApiError'}
+        '422': {$ref: '#/components/responses/ApiError'}
+  /api/generation-runs/{id}/review:
+    parameters: [{"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}]
+    post:
+      summary: Принять или отклонить проверенный кандидат
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {"type":"object","properties":{"expected_version":{"type":"integer","minimum":1},"artifact_id":{"type":"string","format":"uuid"},"qa_id":{"type":"string","format":"uuid"},"decision":{"enum":["accept","reject"]},"reason":{"type":["string","null"],"maxLength":1000}},"required":["expected_version","artifact_id","qa_id","decision"]}
+      responses:
+        '200':
+          description: Операция выполнена
+          content:
+            application/json:
+              schema: {"type":"object","properties":{"data":{"type":"object","properties":{"review_id":{"type":"string","format":"uuid"},"decision":{"enum":["accept","reject"]},"version":{"type":"integer"}},"required":["review_id","decision","version"]}},"required":["data"]}
+        '401': {$ref: '#/components/responses/ApiError'}
+        '404': {$ref: '#/components/responses/ApiError'}
+        '409': {$ref: '#/components/responses/ApiError'}
+        '422': {$ref: '#/components/responses/ApiError'}
+  /api/collections/{id}/caption-batches:
+    parameters: [{"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}]
+    post:
+      summary: Создать предпросмотр замены подписей
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {"type":"object","properties":{"scope":{"enum":["selected","filtered"]},"ids":{"type":"array","items":{"type":"string","format":"uuid"},"uniqueItems":true},"filters":{"type":"object"},"find":{"type":"string","minLength":1,"maxLength":4096},"replace":{"type":["string","null"],"maxLength":4096},"include_locked":{"type":"boolean"}},"required":["scope","find","replace"]}
+      responses:
+        '200':
+          description: Операция выполнена
+          content:
+            application/json:
+              schema: {"type":"object","properties":{"data":{"type":"object","properties":{"id":{"type":"string","format":"uuid"},"state":{"const":"preview"},"entries":{"type":"array","items":{"type":"object"}}},"required":["id","state","entries"]}},"required":["data"]}
+        '401': {$ref: '#/components/responses/ApiError'}
+        '404': {$ref: '#/components/responses/ApiError'}
+        '409': {$ref: '#/components/responses/ApiError'}
+        '422': {$ref: '#/components/responses/ApiError'}
+  /api/caption-batches/{id}/{command}:
+    parameters: [{"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}},{"name":"command","in":"path","required":true,"schema":{"enum":["apply","undo"]}}]
+    post:
+      summary: Применить или отменить зафиксированную замену
+      responses:
+        '200':
+          description: Операция выполнена
+          content:
+            application/json:
+              schema: {"type":"object","properties":{"data":{"type":"object","properties":{"id":{"type":"string","format":"uuid"},"state":{"enum":["applied","undone"]},"entries":{"type":"array","items":{"type":"object"}}},"required":["id","state","entries"]}},"required":["data"]}
+        '401': {$ref: '#/components/responses/ApiError'}
+        '404': {$ref: '#/components/responses/ApiError'}
+        '409': {$ref: '#/components/responses/ApiError'}
+        '422': {$ref: '#/components/responses/ApiError'}
+  /api/collections/{id}/quality:
+    parameters: [{"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}]
+    get:
+      summary: Получить показатели качества коллекции
+      responses:
+        '200':
+          description: Операция выполнена
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [assets, resolutions, coverage, people, exact_pairs, similar_pairs, quality_checked_assets, generated_assets, pending_generation_reviews, pending_outpaints, people_to_review]
+                    properties:
+                      assets: {type: integer}
+                      resolutions: {type: object}
+                      coverage: {type: object}
+                      people: {type: object}
+                      exact_pairs: {type: integer}
+                      similar_pairs: {type: integer}
+                      quality_checked_assets: {type: integer, description: Число исходников с актуальным результатом поиска похожих кадров}
+                      generated_assets: {type: integer}
+                      pending_generation_reviews: {type: integer}
+                      pending_outpaints:
+                        type: array
+                        items:
+                          type: object
+                          required: [asset, name, draft, item]
+                          properties:
+                            asset: {type: string, format: uuid}
+                            name: {type: string}
+                            draft: {type: string, format: uuid}
+                            item: {type: string, format: uuid}
+                      people_to_review:
+                        type: array
+                        items:
+                          type: object
+                          required: [asset, name]
+                          properties:
+                            asset: {type: string, format: uuid}
+                            name: {type: string}
+        '401': {$ref: '#/components/responses/ApiError'}
+        '404': {$ref: '#/components/responses/ApiError'}
+  /api/diagnostics:
+    parameters: [{"name":"download","in":"query","schema":{"type":"boolean"}}]
+    get:
+      summary: Получить диагностический отчёт студии
+      responses:
+        '200':
+          description: Операция выполнена
+          content:
+            application/json:
+              schema: {"type":"object","properties":{"data":{"type":"object"}},"required":["data"]}
+        '401': {$ref: '#/components/responses/ApiError'}
+  /api/maintenance/comfy-files:
+    get:
+      summary: Посмотреть служебные PNG ComfyUI без записи о запуске
+      responses:
+        '200':
+          description: Входные файлы и результаты с идентификатором группы и версией файла
+          content:
+            application/json:
+              schema: {type: object, required: [data], properties: {data: {type: array, items: {$ref: '#/components/schemas/UntrackedComfyFile'}}}}
+        '503': {$ref: '#/components/responses/ApiError'}
+  /api/maintenance/comfy-files/{area}/{name}:
+    parameters:
+      - {name: area, in: path, required: true, schema: {enum: [input, output]}}
+      - {name: name, in: path, required: true, schema: {type: string}}
+      - {name: revision, in: query, required: true, schema: {type: string, pattern: '^[a-f0-9]{64}$'}}
+    get:
+      summary: Открыть выбранную версию PNG
+      responses:
+        '200':
+          description: Изображение ComfyUI
+          content:
+            image/png: {schema: {type: string, format: binary}}
+        '404': {$ref: '#/components/responses/ApiError'}
+        '409': {$ref: '#/components/responses/ApiError'}
+    delete:
+      summary: Удалить выбранный файл после повторной проверки версии и связи с запуском
+      responses:
+        '204': {description: Файл удалён}
+        '404': {$ref: '#/components/responses/ApiError'}
+        '409': {$ref: '#/components/responses/ApiError'}
+  /api/maintenance/retention:
+    get:
+      summary: Посмотреть кандидатов на очистку и хеш выборки
+      responses:
+        '200':
+          description: Операция выполнена
+          content:
+            application/json:
+              schema: {"type":"object","properties":{"data":{"type":"object"}},"required":["data"]}
+        '401': {$ref: '#/components/responses/ApiError'}
+    post:
+      summary: Очистить подтверждённую выборку
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {"type":"object","properties":{"hash":{"type":"string","pattern":"^[a-f0-9]{64}$"}},"required":["hash"]}
+      responses:
+        '200':
+          description: Операция выполнена
+          content:
+            application/json:
+              schema: {"type":"object","properties":{"data":{"type":"object"}},"required":["data"]}
+        '401': {$ref: '#/components/responses/ApiError'}
+        '409': {$ref: '#/components/responses/ApiError'}
+        '422': {$ref: '#/components/responses/ApiError'}
+  /internal/attempts/{id}/generation-progress:
+    parameters:
+      - {"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}
+    post:
+      summary: Передать состояние попытки по действующей аренде
+      security: [{workerBearer: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {"type":"object","properties":{"lease_token":{"type":"string"},"phase":{"enum":["preparing","submitting","submitted","running","fetched"]},"runtime":{"type":["string","null"],"maxLength":255},"composition":{"type":"object"},"qa":{"type":"object","properties":{"algorithm":{"const":"result-qa-v1"},"sha256":{"type":"string","pattern":"^[a-f0-9]{64}$"},"checks":{"type":"object","properties":{"canvas":{"type":"boolean"},"scale":{"type":"boolean"},"retained_pixels":{"type":"boolean"},"mask_coverage":{"type":"boolean"}},"required":["canvas","scale","retained_pixels","mask_coverage"]},"signals":{"type":"array","items":{"type":"string"}}},"required":["algorithm","sha256","checks","signals"]},"external_id":{"anyOf":[{"type":"string","format":"uuid"},{"type":"null"}]}},"required":["lease_token","phase"]}
+      responses:
+        '204':
+          description: Операция выполнена
+        '409': {$ref: '#/components/responses/ApiError'}
+        '422': {$ref: '#/components/responses/ApiError'}
 components:
+  securitySchemes:
+    workerBearer: { type: http, scheme: bearer }
+  schemas:
+    DraftFrameChoice:
+      type: object
+      required: [asset_id, artifact]
+      properties:
+        asset_id: {type: string, format: uuid}
+        artifact: {type: [string, 'null'], format: uuid}
+        workspace_crop_key: {type: string, pattern: '^[0-9a-f]{64}$', description: Ключ обрезки из предпросмотра. Требует пустого artifact. При изменении рамки или маски сервер отвечает 409.}
+        accept_candidate: {type: boolean}
+        source_item_id: {type: string, format: uuid, description: Элемент однокадрового набора. Передаётся вместе с caption_revision_id.}
+        caption_revision_id: {type: string, format: uuid, description: Сохранённое описание выбранного PNG из предпросмотра.}
+    FramePreparationSteps:
+      type: array
+      description: Незавершённые шаги подготовки кадра в конкретном черновике. Пустой список означает, что кадр подготовлен. Проверка публикации выполняется отдельно.
+      items:
+        enum: [prepare_frame, generate_background, generating_background, check_generation, review_background, check_people, check_file, add_caption, confirm_caption, include_frame]
+    SourceFrameRect:
+      description: Положение x, y и положительные ширина и высота рамки в пикселях нормализованного изображения. Начало может быть отрицательным. Рамка должна пересекать исходник и сохранять пропорции результата. Для предпросмотра с frame_rect передаётся один целевой размер.
+      type: array
+      minItems: 4
+      maxItems: 4
+      items: {type: integer}
+    GeometryOption:
+      type: object
+      required: ["key","kind","source","canvas","protected","protection_revision_id","allowed_directions"]
+      properties:
+        key: {"type":"string","pattern":"^[a-f0-9]{64}$"}
+        kind: {"enum":["original","crop_scale","canvas","blocked"]}
+        source: {"type":"array","items":{"type":"integer","minimum":1},"minItems":2,"maxItems":2}
+        canvas: {"type":"array","items":{"type":"integer","minimum":1},"minItems":2,"maxItems":2}
+        protected: {"type":"array","items":{"type":"integer"}}
+        allowed_directions: {"type":"object","properties":{"left":{"type":"boolean"},"right":{"type":"boolean"},"top":{"type":"boolean"},"bottom":{"type":"boolean"}},"required":["left","right","top","bottom"]}
+        protection_revision_id: {"type":"string","format":"uuid"}
+        crop_px: {"type":"array","items":{"type":"integer"}}
+        frame_rect: {$ref: '#/components/schemas/SourceFrameRect'}
+        offset: {"type":"array","items":{"type":"integer"}}
+        retained: {"type":"array","items":{"type":"integer","minimum":1},"minItems":2,"maxItems":2}
+        scale: {"type":"number"}
+        generated_area_ratio: {"type":"number"}
+        reason: {"type":"string"}
+    TrainerPreview:
+      type: object
+      required: ["source","resize","crop","protected","protection_safe","upscale","identity","artifact_id"]
+      properties:
+        source: {"type":"array","items":{"type":"integer","minimum":1},"minItems":2,"maxItems":2}
+        resize: {"type":"array","items":{"type":"integer","minimum":1},"minItems":2,"maxItems":2}
+        crop: {"type":"array","items":{"type":"integer"}}
+        protected: {"anyOf":[{"type":"array","items":{"type":"number"}},{"type":"null"}]}
+        protection_safe: {"type":"boolean"}
+        upscale: {"type":"boolean"}
+        identity: {"type":"boolean"}
+        artifact_id: {"type":"string","format":"uuid"}
+    OutpaintQa:
+      {"type":"object","properties":{"algorithm":{"const":"result-qa-v1"},"sha256":{"type":"string","pattern":"^[a-f0-9]{64}$"},"checks":{"type":"object","properties":{"canvas":{"type":"boolean"},"scale":{"type":"boolean"},"retained_pixels":{"type":"boolean"},"mask_coverage":{"type":"boolean"}},"required":["canvas","scale","retained_pixels","mask_coverage"]},"signals":{"type":"array","items":{"type":"string"}},"id":{"type":"string","format":"uuid"},"artifact_id":{"type":"string","format":"uuid"},"protection_revision_id":{"type":"string","format":"uuid"},"integrity_passed":{"type":"boolean"}},"required":["algorithm","sha256","checks","signals","id","artifact_id","protection_revision_id","integrity_passed"]}
+    UntrackedComfyFile:
+      type: object
+      required: [area, name, run_id, width, height, bytes, modified, revision]
+      properties:
+        area: {enum: [input, output]}
+        name: {type: string}
+        run_id: {type: string, format: uuid}
+        width: {type: integer}
+        height: {type: integer}
+        bytes: {type: integer}
+        modified: {type: integer, description: Unix timestamp}
+        revision: {type: string, pattern: '^[a-f0-9]{64}$'}
+    GenerationRun:
+      type: object
+      required: ["id","job_id","state","seed","version","workflow_revision","workflow_hash","plan_key","model_versions","parameters"]
+      properties:
+        id: {"type":"string","format":"uuid"}
+        job_id: {"type":"string","format":"uuid"}
+        state: {"enum":["queued","preparing","submitting","submitted","running","fetched","candidate_ready","failed","external_unknown","recovering","cancel_pending","cancelled","discarded","accepted","rejected"]}
+        external_id: {"anyOf":[{"type":"string","format":"uuid"},{"type":"null"}]}
+        artifact_id: {"anyOf":[{"type":"string","format":"uuid"},{"type":"null"}]}
+        seed: {"type":"integer"}
+        version: {"type":"integer","minimum":1}
+        workflow_revision: {"type":"string"}
+        workflow_hash: {"type":"string","pattern":"^[a-f0-9]{64}$"}
+        plan_key: {"type":"string","pattern":"^[a-f0-9]{64}$"}
+        qa: {anyOf: [{$ref: '#/components/schemas/OutpaintQa'}, {type: 'null'}]}
+        cancel_requested: {"type":"boolean"}
+        model_versions: {"type":"object"}
+        parameters: {"type":"object"}
+        error: {"anyOf":[{"type":"string"},{"type":"null"}]}
+        error_message: {type: [string, 'null'], description: Пояснение к коду error на русском языке.}
+    ComfySettings:
+      type: object
+      required: ["base_url","workflow","version"]
+      properties:
+        base_url: {"type":"string","format":"uri"}
+        workflow: {"type":"string"}
+        version: {"type":"integer","minimum":0}
+    ComfyCheck:
+      type: object
+      required: ["ready","reachable","workflow","hash","model","runtime","problems","problem_messages"]
+      properties:
+        ready: {"type":"boolean"}
+        reachable: {"type":"boolean"}
+        workflow: {"type":"string"}
+        hash: {"type":"string","pattern":"^[a-f0-9]{64}$"}
+        model: {"type":"string"}
+        runtime: {"anyOf":[{"type":"string"},{"type":"null"}]}
+        problems: {"type":"array","items":{"type":"string"}}
+        problem_messages: {type: array, items: {type: string}, description: Пояснения в порядке кодов из problems.}
+    TrainerProfileEntry:
+      type: object
+      required: ["id","family","revision","status","selectable","limits","training","inference"]
+      properties:
+        id: {"type":"string"}
+        family: {"type":"string"}
+        resolutions: {type: array, items: {type: integer}}
+        dimension_multiple: {type: [integer, 'null']}
+        revision: {"type":"string"}
+        status: {"type":"string"}
+        selectable: {"type":"boolean"}
+        limits: {"type":["string","array"],"items":{"type":"string"}}
+        training: {"anyOf":[{"type":"string"},{"type":"null"}]}
+        inference: {"anyOf":[{"type":"string"},{"type":"null"}]}
+    CropResolution:
+      description: Размер результата обрезки в пикселях для коллекции. null означает свободный размер.
+      type: [array, 'null']
+      minItems: 2
+      maxItems: 2
+      items: { type: integer, minimum: 1, maximum: 8192 }
+    Collection:
+      type: object
+      required: [id, name, image_kind, version, archived_at, deleted_at]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        image_kind: { type: string }
+        crop_resolution: { $ref: '#/components/schemas/CropResolution' }
+        description: { type: [string, 'null'] }
+        version: { type: integer, minimum: 1 }
+        archived_at: { type: [string, 'null'], format: date-time }
+        deleted_at: { type: [string, 'null'], format: date-time }
   responses:
+    Caption:
+      description: Активная ревизия, признак описания исходника, блокировка и версия элемента
+      content:
+        application/json:
+          example: { data: { revision_id: '00000000-0000-4000-8000-000000000003', text: 'portrait, red hair', from_source: true, locked: true, version: 2 }, meta: {} }
+    Collection:
+      description: Коллекция и её текущая версия
+      content:
+        application/json:
+          schema: { type: object, properties: { data: { $ref: '#/components/schemas/Collection' }, meta: { type: object } } }
+          example: { data: { id: '00000000-0000-4000-8000-000000000002', name: Алиса, image_kind: mixed, description: null, archived_at: null, deleted_at: null, version: 1 }, meta: {} }
+    IdempotencyConflict:
+      description: Этот ключ уже использован для другого тела запроса
+      content:
+        application/json:
+          example: { error: { code: IDEMPOTENCY_CONFLICT, message_ru: Ключ уже использован для другого запроса., action: Проверьте запрос., retryable: false, field_errors: {}, correlation_id: '59d436ea-cf6c-4474-a70c-b11fa1f466ab' } }
+    VersionConflict:
+      description: Устаревшая версия
+      content:
+        application/json:
+          example: { error: { code: VERSION_CONFLICT, message_ru: Версия изменилась., action: Обновите данные., retryable: false, field_errors: {}, current_version: 2, correlation_id: '59d436ea-cf6c-4474-a70c-b11fa1f466ab' } }
     ApiError:
       description: Ошибка с идентификатором для диагностики
       content:

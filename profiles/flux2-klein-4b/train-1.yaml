@@ -1,0 +1,35 @@
+job: extension
+config:
+  name: klein-4b-lora
+  process:
+    - type: sd_trainer
+      device: cuda:0
+      training_folder: "${PCL_TRAIN_ROOT}/output"
+      network: {type: lora, linear: 16, linear_alpha: 16}
+      save: {dtype: bf16, save_every: 100, max_step_saves_to_keep: 2}
+      model:
+        arch: flux2_klein_4b
+        name_or_path: "${PCL_KLEIN_BASE}"
+        quantize: true
+        quantize_te: true
+      datasets:
+        - folder_path: "${PCL_TRAIN_ROOT}/pairs.json"
+          caption_ext: txt
+          resolution: 512
+          buckets: true
+          bucket_tolerance: 16
+          random_crop: false
+          random_scale: false
+          cache_latents_to_disk: true
+      train:
+        batch_size: 1
+        steps: 1000
+        gradient_accumulation_steps: 1
+        train_unet: true
+        train_text_encoder: false
+        gradient_checkpointing: true
+        noise_scheduler: flowmatch
+        optimizer: adamw8bit
+        lr: 0.0001
+        dtype: bf16
+        disable_sampling: true

@@ -15,7 +15,9 @@
     "test:ci": "vitest run"
   },
   "dependencies": {
+    "lucide-vue-next": "^0.468.0",
     "pinia": "^3.0.0",
+    "socket.io-client": "^4.8.4",
     "vue": "^3.5.0",
     "vue-router": "^4.5.0"
   },
@@ -25,6 +27,9 @@
     "@vitejs/plugin-vue": "^6.0.0",
     "eslint": "^10.16.0",
     "eslint-plugin-vue": "^10.0.0",
+    "fflate": "^0.8.3",
+    "globals": "^17.14.0",
+    "playwright": "^1.65.1",
     "prettier": "3.8.1",
     "typescript": "~5.9.0",
     "typescript-eslint": "^8.0.0",

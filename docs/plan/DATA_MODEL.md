@@ -18,11 +18,11 @@
 | --- | --- |
 | Collection | name, image_kind, description, version, deleted_at; самостоятельная коллекция персонажа |
 | SourceFile | sha256, storage_key, byte_size, mime, width, height, original_metadata; неизменяемый оригинал |
-| ImageAsset | collection_id, source_file_id, original_name, relative_import_path, import_batch_id, base_caption_revision_id, base_caption_locked, review_decision, version, deleted_at |
+| ImageAsset | collection_id, source_file_id, original_name, relative_import_path, import_batch_id, base_caption_revision_id, base_caption_locked, version, deleted_at |
 | ImportBatch / ImportItem | очередь загрузок, upload_key, временный путь, состояние передачи/проверки, ошибки, найденная TXT-пара |
 | ReferenceImage | collection_id, image_asset_id, role; несколько выбранных эталонов, без изменения исходника |
 | AnalysisResult | asset_id, stage, input_fingerprint, tool_id/revision, result_json, warnings, completed_at |
-| ReviewDecision | asset_id, decision, corrected_person_count, reason, previous_decision, created_at; история ручного решения |
+| PersonReviewEvent | asset_id, corrected_count, reason, undo; история исправлений числа персонажей |
 | RecommendationResult | collection_id, input_versions, strategy_revision, candidates/groups, proposals, coverage, reasons |
 | DatasetDraft | collection_id, name, goal, trigger, profile_id/revision, settings_snapshot, version, base_revision_id |
 | DraftItem | draft_id, asset_id, included, pinned, transform_spec, artifact_id, active_caption_id, caption_locked, caption_review_state, version |
@@ -56,7 +56,7 @@ CaptionRevision без draft_item_id — исходная импортирова
 - AnalysisResult повторно используется по stage + input_fingerprint + tool revision; проверять существование и хеш зависимого Artifact.
 - У каждого JobItem не более одной активной попытки. Получение аренды выполняется атомарно в БД.
 - Правка состава/transform/активной подписи/подтверждения DraftItem увеличивает также DatasetDraft.version в той же транзакции.
-- Preflight хранит frozen_input и проверенные версии ImageAsset/DraftItem/caption/profile. Publish повторно сверяет все зависимости; изменение решения по исходнику тоже инвалидирует preflight.
+- Preflight хранит frozen_input и проверенные версии ImageAsset/DraftItem/caption/profile. Publish повторно сверяет все зависимости.
 - Важные индексы: collection_id + deleted_at; draft_id; status + retry_at; lease_expires_at; outbox status + next_attempt_at.
 - Внешние ключи опубликованных ревизий запрещают каскадное уничтожение файлов и CaptionRevision.
 - Размеры, счётчики и версии неотрицательны; completed_items + failed_items + skipped_items + cancelled_items не превышает total_items. Счётчики изображений хранятся отдельно от счётчиков этапов.
@@ -65,7 +65,6 @@ CaptionRevision без draft_item_id — исходная импортирова
 
 | Объект | Значения |
 | --- | --- |
-| Ручное решение ImageAsset | unreviewed, accepted, excluded, needs_review |
 | Анализ отдельного этапа | отсутствует, queued, running, succeeded, failed, stale |
 | Включение в набор | included=true/false, независимо от анализа |
 | JobItem | queued, waiting_resource, running, retry_wait, publishing, succeeded, failed, skipped, cancelled |
@@ -103,6 +102,7 @@ Publishing тоже проверяет control: поздний результа�
 - Publish фиксирует draft version, состав, версии подписей, transform и profile revision в одном согласованном снимке.
 - Проверки не должны читать «самую новую подпись» после фиксации снимка.
 - DatasetRevision и его элементы после публикации не меняются.
+- Удаление публикации фиксируется отдельно от снимка. Она исчезает из списка версий и больше недоступна для нового экспорта или создания черновика. Существующие экспорты и черновики сохраняют свои ссылки.
 - Export копирует файлы конкретной ревизии. Не создавать изменяемые hardlink на исходники/артефакты.
 - «Редактировать экспорт» создаёт DatasetDraft с base_revision_id. Пользователь видит, какие подписи/кадры изменились.
 - Удаление экспорта убирает конкретную физическую копию в корзину, но не удаляет коллекцию и другие экспорты.
@@ -138,9 +138,14 @@ Running-аренда Python не продлевается бесконечно �
 ## D8. Корзина, очистка и backup
 
 - Мягкое удаление скрывает элемент, сохраняя ссылки ревизий. В UI показаны срок и размер корзины.
+- В «Исходниках» подтверждённое безвозвратное удаление очищает рабочие данные кадра. Если он входит в опубликованную ревизию, запрос отклоняется с названием и версией набора. Общие оригиналы и маски существуют до удаления последней ссылки.
 - Физически удалять SourceFile/Artifact можно только после проверки отсутствия ссылок у активных коллекций, ревизий и выполняющихся задач.
 - В первой версии восстановление из корзины возможно до явного безвозвратного удаления; автоматическое удаление пользовательских данных выключено.
 - Временные файлы очищаются по возрасту и отсутствию активной попытки; предварительный просмотр очистки показывает объём.
+- Для удаления персонажа студия хранит PNG готового варианта до его удаления пользователем. После публикации освобождаются рабочие PNG попытки. При подключённых каталогах ComfyUI `input/studio` и `output/studio` студия очищает свои промежуточные файлы по UUID запуска. Для готового варианта предварительно проверяется хеш опубликованного PNG.
+- Файл заменённой маски освобождается после последней ссылки на её содержимое. Проверка учитывает другие кадры, черновики, зафиксированные наборы, QA, доступные результаты и задания. Метаданные ревизии сохраняются. Повторное сохранение такой же маски восстанавливает PNG по его хешу.
+- Ежедневная очистка ComfyUI также обрабатывает накопленные временные PNG завершённых дорисовок фона спустя сутки с последнего изменения запуска. Для дорисовок проверяется идентификатор внешнего запуска. Для готового, принятого или отклонённого результата проверяется SHA-256 опубликованного PNG в студии. Служебные PNG без записи о запуске доступны для просмотра и ручного удаления в разделе «Состояние сервисов».
+- Планировщик проверяет дату последней успешной очистки каждую минуту. Новый день отсчитывается с 03:00 по Москве. После простоя пропущенная очистка выполняется при первом доступном запуске планировщика.
 - Время хранения доставленного outbox и технических логов задаётся отдельно от пользовательских ревизий.
 - Backup включает PostgreSQL, библиотеку, .env/секреты и Laravel APP_KEY. Секретная часть хранится с ограниченными правами.
 - Простой первый согласованный backup: режим обслуживания, пауза записи/worker, завершение публикаций, dump БД и копия файлов/секретов, manifest и хеши, затем возобновление.
@@ -149,7 +154,7 @@ Running-аренда Python не продлевается бесконечно �
 ## D9. Защита силуэта и происхождение генерации
 
 Обязательно читать [R2–R4 дополнения](REQUIREMENTS_ADDENDUM.md).
-Добавить immutable ProtectionRevision: asset_id, source_hash, normalized_width/height, mask_artifact_id, margin, model/version, confidence, manual_author, parent_revision_id.
+Кадр указывает на текущую маску. Запись ProtectionRevision фиксирует asset_id, source_hash, normalized_width/height, mask_artifact_id, margin, model/version, confidence и manual_author для воспроизводимости результатов обработки.
 TransformSpec ссылается на protection_revision_id и содержит scale, retained_rect, canvas, offset, generation_mask_hash, allowed_directions, generated_area_ratio и workflow_revision.
 GenerationRun связывает attempt_id, external_id (nullable при неопределённой отправке), workflow_hash, model versions, seed, параметры и external_state.
 ResultQA хранит artifact_hash, transform/protection revisions, pixel_check, geometry_check, semantic_findings и review_state.
@@ -157,5 +162,7 @@ ReviewDecision неизменяем: actor, verdict, reason, expected artifact/Q
 Все эти сущности включены в версии зависимостей preflight/manifest и правила D7 публикации; worker не пишет их напрямую.
 Изменение маски поднимает версию draft, делает transform/QA/caption stale, не уничтожая ручной текст.
 Collection.archived_at управляет архивом отдельно от deleted_at. Проверка владельца обязательна.
-Состояния из требований UPLOADED/ANALYZING/PROCESSING и т.д. — отображаемые стадии конвейера, а не замена независимых статусов Job, пригодности, ревью и экспорта.
+Состояния из требований UPLOADED/ANALYZING/PROCESSING и т.д. — отображаемые стадии конвейера, а не замена независимых статусов Job, ревью обработки и экспорта.
 
+
+В схеме S02 заголовок DatasetRevision, состав и отметку `published_at` записывают в одной транзакции. Версия фиксирует `draft_version`, настройки, хеш manifest и точные ссылки элементов. После публикации БД запрещает править заголовок, дополнять или менять состав. Экспорт ссылается на пару (revision_id, revision_published_at) опубликованного снимка. Предметная проверка preflight относится к S06.

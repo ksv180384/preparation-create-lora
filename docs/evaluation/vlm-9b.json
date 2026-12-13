@@ -1,0 +1,90 @@
+{
+  "model": "qwen/qwen3.5-9b",
+  "peak_device_mib": 13062,
+  "frames": [
+    {
+      "frame": "anime-edge.png",
+      "seconds": 3.09,
+      "status": "succeeded",
+      "error": null,
+      "caption": "A cheerful anime-style girl with light blue hair tied in a ponytail stands on the left side of the frame, wearing a dark blue maid outfit with white frills and ruffles. She has a playful expression, her mouth open as if speaking or laughing, and one hand is slightly raised. A decorative hairpin shaped like a puzzle piece with Japanese characters adorns her head. The background is plain light blue, emphasizing her figure against the empty space to the right."
+    },
+    {
+      "frame": "anime-occluded.png",
+      "seconds": 4.37,
+      "status": "succeeded",
+      "error": null,
+      "caption": "A blue-haired anime girl in a maid outfit stands against a light blue background, holding a large brown rectangular object that covers her torso and face. She wears a white frilled apron over a dark blue dress with matching stockings, and two puzzle-piece-shaped hair accessories—one labeled “祖” (ancestor)—adorn her pigtails. Her hands grip the edges of the block as she looks forward with wide eyes."
+    },
+    {
+      "frame": "anime-pair.png",
+      "seconds": 3.1,
+      "status": "succeeded",
+      "error": null,
+      "caption": "Two identical anime-style girls with light blue hair in twin tails, wearing dark blue maid outfits with white aprons and frills, standing side by side against a plain light blue background. Both have wide eyes and open mouths as if surprised or speaking, hands slightly raised at their sides."
+    },
+    {
+      "frame": "anime-reflection.png",
+      "seconds": 5.28,
+      "status": "succeeded",
+      "error": null,
+      "caption": "Two identical anime-style girls with light blue hair styled in twin tails adorned with puzzle-piece-shaped hair clips stand side by side against a plain background. Both wear matching navy blue and white maid outfits featuring ruffled aprons, puffed sleeves, and dark tights. Their expressions are cheerful—mouths open in surprise or excitement—with wide eyes and hands slightly raised as if gesturing mid-conversation. The composition is symmetrical, emphasizing their mirrored poses and identical appearances."
+    },
+    {
+      "frame": "astronaut.png",
+      "seconds": 5.25,
+      "status": "succeeded",
+      "error": null,
+      "caption": "Portrait of an astronaut in an orange flight suit with mission patches, smiling at the camera while holding a black helmet. An American flag stands to her left and a space shuttle model is visible behind her on a stand. She wears a high-collared black shirt under the suit, and her short blonde hair frames her face. The image is framed from the waist up against a neutral studio background."
+    },
+    {
+      "frame": "camera.png",
+      "seconds": 4.82,
+      "status": "succeeded",
+      "error": null,
+      "caption": "A man in a dark coat and gloves leans forward to look through a camera mounted on a tripod, focused intently on the scene before him. The setting is an open grassy field with distant buildings under a clear sky."
+    },
+    {
+      "frame": "cesium.png",
+      "seconds": 2.68,
+      "status": "succeeded",
+      "error": null,
+      "caption": "A small 3D model of a humanoid figure in a white suit with blue and green accents stands centered on a gray square background against a light blue backdrop. The figure is posed mid-stride, facing left, with one arm bent and the other extended slightly backward. Its helmet features a reflective visor showing a landscape reflection. The scene is minimalistic with no additional objects or environment details visible."
+    },
+    {
+      "frame": "crew.png",
+      "seconds": 1.84,
+      "status": "succeeded",
+      "error": null,
+      "caption": "Three astronauts in white NASA space suits with American flag patches sit and stand before a large moon backdrop, framed against a dark background."
+    },
+    {
+      "frame": "render-pair.png",
+      "seconds": 2.23,
+      "status": "succeeded",
+      "error": null,
+      "caption": "This side-by-side comparison shows a simple gray 3D humanoid model on the left and a more detailed version with blue and green patterns on the right, both standing against neutral backgrounds in a clean digital workspace setting."
+    },
+    {
+      "frame": "render-small.png",
+      "seconds": 6.55,
+      "status": "succeeded",
+      "error": null,
+      "caption": "A small gray humanoid figure stands centered in a dark square frame against a light blue background. The figure has a rectangular head, slender limbs, and appears to be facing forward with arms slightly away from the body. No facial features or clothing details are visible. The composition is minimalist, with the subject isolated in the lower right corner of the image."
+    },
+    {
+      "frame": "rig.png",
+      "seconds": 3.09,
+      "status": "succeeded",
+      "error": null,
+      "caption": "A small, blocky humanoid figure stands centered in a gray square frame against a pale blue background. The character has a rectangular head and body with simple limbs, wearing what appears to be a light-colored outfit with dark shoes. Its pose is neutral and upright, facing forward. The scene is minimalist, with no additional surroundings or details visible beyond the central framed figure."
+    },
+    {
+      "frame": "wiki.png",
+      "seconds": 3.1,
+      "status": "succeeded",
+      "error": null,
+      "caption": "A cheerful anime-style girl with light blue hair styled in twin tails stands centered against a plain pale background. She wears a dark blue dress with white ruffled apron and collar, matching thigh-high socks, and has two puzzle-piece-shaped accessories on her head—one marked with the kanji for “grandmother.” Her arms are slightly outstretched, palms up, and she smiles widely with an open mouth, conveying excitement or surprise. The image is framed from head to toe in a full-body shot with no surrounding environment visible."
+    }
+  ]
+}

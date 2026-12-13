@@ -1,16 +1,31 @@
-/.idea
+# Local configuration and editor/OS metadata
+.idea/
+.DS_Store
+Thumbs.db
+*:Zone.Identifier
 .env
 .env.*
 !.env.example
+.npmrc
+!/src/api/.npmrc
+
+# Installed dependencies, build output and tool caches
 **/node_modules/
 **/vendor/
 **/.venv/
 **/__pycache__/
+*.py[cod]
 **/.pytest_cache/
 **/.ruff_cache/
+.vite/
+.vite-temp/
+.eslintcache
+*.tsbuildinfo
 **/dist/
 **/coverage/
 *.log
+
+# Private libraries and exports
 /data/
 /storage/
 /originals/
@@ -20,17 +35,50 @@
 /staging/
 /trash/
 /backups/
+/src/api/storage/app/studio/
+*.zip
+*.sql
+
+# Backup/restore output, including settings with database and service credentials
+????????T??????Z-????????/
+????????T??????Z-????????.incomplete/
+*.dump
+project.tar.gz
+library.tar.gz
+runtime.json
+recovery.compose.json
+recovery-report.json
+
+# Downloaded models. Keep the CPU detector, its license and the project's visual prompts.
 /models/
+/src/worker/models/*
+!/src/worker/models/README.md
+!/src/worker/models/NanoDet-LICENSE
+!/src/worker/models/yoloe-visual.npy
 *.safetensors
 *.gguf
 *.ckpt
 *.pt
 *.pth
+*.onnx
+!/src/worker/models/nanodet.onnx
+
+# Imported pictures are private. Only the shipped template artwork is public.
 *.png
 *.jpg
 *.jpeg
 *.webp
-*.zip
-*.sql
-!**/fixtures/
-# Public, reviewed fixtures must be added explicitly, never private user images.
+!/template/preview.jpg
+!/template/assets/covers/akira.webp
+!/template/assets/covers/akira-2.webp
+!/template/assets/covers/alpine.webp
+!/template/assets/covers/alpine-2.webp
+!/template/assets/covers/alpine-2-source.webp
+!/template/assets/covers/analog.webp
+!/template/assets/covers/analog-2.webp
+!/template/assets/covers/concrete.webp
+!/template/assets/covers/concrete-2.webp
+!/template/assets/covers/flora.webp
+!/template/assets/covers/flora-2.webp
+!/template/assets/covers/tokyo.webp
+!/template/assets/covers/tokyo-2.webp

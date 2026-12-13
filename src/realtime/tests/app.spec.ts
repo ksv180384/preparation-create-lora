@@ -2,7 +2,7 @@ import { io } from 'socket.io-client'
 import { expect, it } from 'vitest'
 import { createApp } from '../src/app.ts'
 
-it('serves health and keeps subscriptions closed until tickets are supported', async () => {
+it('serves health and denies a connection without a ticket', async () => {
   const app = createApp()
   const url = await app.listen({ port: 0, host: '127.0.0.1' })
   const client = io(url, { reconnection: false, autoConnect: false })

@@ -1,0 +1,18 @@
+{
+  "profile_id": "universal-image-caption-v1",
+  "revision": "1",
+  "task_kind": "image-caption",
+  "family": "universal",
+  "trainer": null,
+  "status": "unverified",
+  "allowed_formats": [
+    "png"
+  ],
+  "resize_policy": "fit-max-edge",
+  "max_edge": null,
+  "crop_policy": "manual",
+  "upscale_policy": "never",
+  "alpha_policy": "preserve",
+  "caption_policy": "confirmed-nonempty-utf8",
+  "color": "sRGB"
+}

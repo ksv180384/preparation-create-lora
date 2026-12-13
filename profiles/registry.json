@@ -9,37 +9,62 @@
     {
       "profile_id": "flux1",
       "status": "unverified",
+      "validation_evidence": null,
+      "file": "flux1/1.json",
+      "revision": "1"
+    },
+    {
+      "profile_id": "minimax-h3-image",
+      "revision": "1",
+      "file": "minimax-h3-image/1.json",
+      "status": "unverified",
       "validation_evidence": null
     },
     {
       "profile_id": "flux2-dev",
       "status": "unverified",
-      "validation_evidence": null
+      "validation_evidence": null,
+      "file": "flux2-dev/1.json",
+      "revision": "1"
     },
     {
       "profile_id": "flux2-klein-4b",
-      "status": "unverified",
-      "validation_evidence": null
+      "revision": "2",
+      "file": "flux2-klein-4b/2.json",
+      "status": "verified",
+      "validation_evidence": [
+        "docs/evaluation/TRAINER_AND_COMFY.md",
+        "src/api/tests/Fixtures/klein-4b-loader.json",
+        "docs/acceptance.md#t12"
+      ]
     },
     {
       "profile_id": "flux2-klein-9b",
       "status": "unverified",
-      "validation_evidence": null
+      "validation_evidence": null,
+      "file": "flux2-klein-9b/1.json",
+      "revision": "1"
     },
     {
       "profile_id": "flux3-image-klein",
       "status": "unverified",
-      "validation_evidence": null
+      "validation_evidence": null,
+      "file": "flux3-image-klein/1.json",
+      "revision": "1"
     },
     {
       "profile_id": "z-image-turbo",
       "status": "unverified",
-      "validation_evidence": null
+      "validation_evidence": null,
+      "file": "z-image-turbo/1.json",
+      "revision": "1"
     },
     {
       "profile_id": "qwen-image",
       "status": "unverified",
-      "validation_evidence": null
+      "validation_evidence": null,
+      "file": "qwen-image/1.json",
+      "revision": "1"
     }
   ]
 }

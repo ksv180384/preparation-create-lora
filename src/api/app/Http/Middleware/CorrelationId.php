@@ -15,6 +15,9 @@ class CorrelationId
         $id = (string) Str::uuid();
         $request->attributes->set('correlation_id', $id);
         Log::withContext(['correlation_id' => $id]);
+        if ($request->is('api/*') && ! $request->isMethodSafe() && is_file(config('studio.storage_root').'/.backup-maintenance')) {
+            return response()->json(['error' => ['code' => 'BACKUP_MAINTENANCE', 'message_ru' => 'Выполняется резервное копирование. Повторите после завершения.', 'correlation_id' => $id]], 503)->header('Retry-After', '5')->header('X-Correlation-Id', $id);
+        }
         $response = $next($request);
         $response->headers->set('X-Correlation-Id', $id);
 

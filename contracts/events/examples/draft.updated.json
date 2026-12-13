@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "event_id": "27dc03d1-1777-4ee3-bc77-3e9217198612",
+  "type": "draft.updated",
+  "aggregate_type": "draft",
+  "aggregate_id": "27dc03d1-1777-4ee3-bc77-3e9217198612",
+  "aggregate_version": 1,
+  "collection_id": "27dc03d1-1777-4ee3-bc77-3e9217198612",
+  "occurred_at": "2026-12-01T10:00:00Z",
+  "correlation_id": "27dc03d1-1777-4ee3-bc77-3e9217198612",
+  "data": {
+    "item_id": "27dc03d1-1777-4ee3-bc77-3e9217198612"
+  }
+}

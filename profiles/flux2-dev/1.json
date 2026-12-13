@@ -1,0 +1,31 @@
+{
+  "profile_id": "flux2-dev",
+  "revision": "1",
+  "task_kind": "text-to-image-lora",
+  "family": "FLUX.2 dev",
+  "training_checkpoint": {
+    "repo": "black-forest-labs/FLUX.2-dev",
+    "revision": "e8af80c9dd820ab07ee4171d024f03e5c4b3024b"
+  },
+  "inference_checkpoint": {
+    "repo": "black-forest-labs/FLUX.2-dev",
+    "revision": "e8af80c9dd820ab07ee4171d024f03e5c4b3024b"
+  },
+  "trainer": null,
+  "status": "unverified",
+  "verified_at": null,
+  "sources": [
+    "https://huggingface.co/black-forest-labs/FLUX.2-dev"
+  ],
+  "allowed_formats": [],
+  "resolutions": [],
+  "dimension_multiple": null,
+  "resize_policy": null,
+  "crop_policy": null,
+  "upscale_policy": "never",
+  "alpha_policy": null,
+  "caption_policy": null,
+  "config_template_revision": null,
+  "validation_evidence": [],
+  "limitations": "Требуются отдельные измерения памяти и геометрии для dev."
+}

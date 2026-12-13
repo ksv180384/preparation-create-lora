@@ -2,7 +2,29 @@
 name = "lora-studio-worker"
 version = "0.1.0"
 requires-python = ">=3.12,<3.13"
-dependencies = ["httpx>=0.28,<0.29"]
+dependencies = [
+    "httpx>=0.28,<0.29",
+    "numpy>=2,<3",
+    "opencv-python-headless>=4.10,<5",
+    "pillow>=11.3,<13",
+    "websocket-client~=1.9",
+]
+
+[project.optional-dependencies]
+yoloe = [
+    "ultralytics-opencv-headless==8.4.50; sys_platform == 'linux' and platform_machine == 'x86_64'",
+    "torch==2.5.1+cu121; sys_platform == 'linux' and platform_machine == 'x86_64'",
+    "torchvision==0.20.1+cu121; sys_platform == 'linux' and platform_machine == 'x86_64'",
+]
+
+[[tool.uv.index]]
+name = "pytorch-cu121"
+url = "https://download.pytorch.org/whl/cu121"
+explicit = true
+
+[tool.uv.sources]
+torch = { index = "pytorch-cu121", marker = "sys_platform == 'linux' and platform_machine == 'x86_64'" }
+torchvision = { index = "pytorch-cu121", marker = "sys_platform == 'linux' and platform_machine == 'x86_64'" }
 
 [dependency-groups]
 dev = ["pytest>=8,<10", "ruff==0.15.0"]

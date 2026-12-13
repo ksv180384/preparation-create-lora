@@ -1,0 +1,32 @@
+{
+  "profile_id": "flux3-image-klein",
+  "revision": "1",
+  "task_kind": "text-to-image-lora",
+  "family": "FLUX.3 Image Klein",
+  "training_checkpoint": {
+    "repo": "black-forest-labs/flux-3-image-klein-base",
+    "revision": "617a460237d514f6affc64684ca4e7fb2edecd5c"
+  },
+  "inference_checkpoint": {
+    "repo": "black-forest-labs/flux-3-image-klein",
+    "revision": "3b767ff9b5261d71645e2ec49d87d298d955238d"
+  },
+  "trainer": null,
+  "status": "unverified",
+  "verified_at": null,
+  "sources": [
+    "https://huggingface.co/black-forest-labs/flux-3-image-klein-base",
+    "https://huggingface.co/black-forest-labs/flux-3-image-klein"
+  ],
+  "allowed_formats": [],
+  "resolutions": [],
+  "dimension_multiple": null,
+  "resize_policy": null,
+  "crop_policy": null,
+  "upscale_policy": "never",
+  "alpha_policy": null,
+  "caption_policy": null,
+  "config_template_revision": null,
+  "validation_evidence": [],
+  "limitations": "Нужны отдельная проверка FLUX.3 и проверка переноса адаптера на distilled."
+}

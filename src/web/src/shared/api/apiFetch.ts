@@ -1,4 +1,4 @@
-export function apiFetch(path: `/api/${string}`, options: RequestInit = {}): Promise<Response> {
+export function requestHeaders(options: RequestInit = {}): Headers {
   const headers = new Headers(options.headers);
   if (!headers.has('Accept')) {
     headers.set('Accept', 'application/json');
@@ -12,5 +12,21 @@ export function apiFetch(path: `/api/${string}`, options: RequestInit = {}): Pro
     }
   }
 
-  return fetch(path, { ...options, headers, mode: 'same-origin' });
+  return headers;
+}
+
+export async function apiFetch(
+  path: `/api/${string}`,
+  options: RequestInit = {},
+): Promise<Response> {
+  try {
+    return await fetch(path, { ...options, headers: requestHeaders(options), mode: 'same-origin' });
+  } catch (error) {
+    if (options.signal?.aborted || !(error instanceof TypeError)) {
+      throw error;
+    }
+    throw new Error('Не удалось связаться со студией. Проверьте подключение и повторите попытку.', {
+      cause: error,
+    });
+  }
 }

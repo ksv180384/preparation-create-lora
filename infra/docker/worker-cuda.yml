@@ -1,0 +1,3 @@
+services:
+  pcl-worker:
+    gpus: all

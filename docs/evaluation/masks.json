@@ -1,0 +1,418 @@
+[
+  {
+    "id": "wiki",
+    "domain": "anime",
+    "method": "PP-HumanSeg",
+    "scores": {
+      "hair": [
+        0,
+        3
+      ],
+      "hands": [
+        2,
+        2
+      ],
+      "feet": [
+        2,
+        2
+      ],
+      "accessories": [
+        0,
+        3
+      ],
+      "background": [
+        4,
+        4
+      ]
+    },
+    "area": 0.094062,
+    "state": "needs_review",
+    "reason": "missed_landmark"
+  },
+  {
+    "id": "wiki",
+    "domain": "anime",
+    "method": "GrabCut",
+    "scores": {
+      "hair": [
+        2,
+        3
+      ],
+      "hands": [
+        2,
+        2
+      ],
+      "feet": [
+        2,
+        2
+      ],
+      "accessories": [
+        1,
+        3
+      ],
+      "background": [
+        4,
+        4
+      ]
+    },
+    "area": 0.195929,
+    "state": "needs_review",
+    "reason": "missed_landmark"
+  },
+  {
+    "id": "anime-occluded",
+    "domain": "anime",
+    "method": "PP-HumanSeg",
+    "scores": {
+      "hair": [
+        0,
+        2
+      ],
+      "hands": [
+        1,
+        2
+      ],
+      "feet": [
+        2,
+        2
+      ],
+      "accessories": [
+        0,
+        2
+      ],
+      "background": [
+        3,
+        3
+      ]
+    },
+    "area": 0.077517,
+    "state": "needs_review",
+    "reason": "missed_landmark"
+  },
+  {
+    "id": "anime-occluded",
+    "domain": "anime",
+    "method": "GrabCut",
+    "scores": {
+      "hair": [
+        0,
+        2
+      ],
+      "hands": [
+        1,
+        2
+      ],
+      "feet": [
+        2,
+        2
+      ],
+      "accessories": [
+        0,
+        2
+      ],
+      "background": [
+        2,
+        3
+      ]
+    },
+    "area": 0.211328,
+    "state": "needs_review",
+    "reason": "missed_landmark"
+  },
+  {
+    "id": "astronaut",
+    "domain": "photo",
+    "method": "PP-HumanSeg",
+    "scores": {
+      "hair": [
+        2,
+        2
+      ],
+      "accessories": [
+        1,
+        3
+      ],
+      "body": [
+        2,
+        2
+      ],
+      "background": [
+        3,
+        3
+      ]
+    },
+    "area": 0.358229,
+    "state": "needs_review",
+    "reason": "missed_landmark"
+  },
+  {
+    "id": "astronaut",
+    "domain": "photo",
+    "method": "GrabCut",
+    "scores": {
+      "hair": [
+        2,
+        2
+      ],
+      "accessories": [
+        0,
+        3
+      ],
+      "body": [
+        2,
+        2
+      ],
+      "background": [
+        2,
+        3
+      ]
+    },
+    "area": 0.549523,
+    "state": "needs_review",
+    "reason": "missed_landmark"
+  },
+  {
+    "id": "camera",
+    "domain": "photo",
+    "method": "PP-HumanSeg",
+    "scores": {
+      "hair": [
+        2,
+        2
+      ],
+      "hands": [
+        1,
+        2
+      ],
+      "accessories": [
+        0,
+        3
+      ],
+      "body": [
+        2,
+        2
+      ],
+      "background": [
+        3,
+        3
+      ]
+    },
+    "area": 0.258194,
+    "state": "needs_review",
+    "reason": "missed_landmark"
+  },
+  {
+    "id": "camera",
+    "domain": "photo",
+    "method": "GrabCut",
+    "scores": {
+      "hair": [
+        2,
+        2
+      ],
+      "hands": [
+        2,
+        2
+      ],
+      "accessories": [
+        1,
+        3
+      ],
+      "body": [
+        2,
+        2
+      ],
+      "background": [
+        3,
+        3
+      ]
+    },
+    "area": 0.291328,
+    "state": "needs_review",
+    "reason": "missed_landmark"
+  },
+  {
+    "id": "model-full",
+    "domain": "3d",
+    "method": "PP-HumanSeg",
+    "scores": {
+      "hands": [
+        2,
+        2
+      ],
+      "feet": [
+        2,
+        2
+      ],
+      "body": [
+        2,
+        2
+      ],
+      "background": [
+        3,
+        3
+      ]
+    },
+    "area": 0.15951,
+    "state": "needs_review",
+    "reason": "requires_outline_confirmation"
+  },
+  {
+    "id": "model-full",
+    "domain": "3d",
+    "method": "GrabCut",
+    "scores": {
+      "hands": [
+        2,
+        2
+      ],
+      "feet": [
+        2,
+        2
+      ],
+      "body": [
+        2,
+        2
+      ],
+      "background": [
+        0,
+        3
+      ]
+    },
+    "area": 0.878906,
+    "state": "needs_review",
+    "reason": "background_leak"
+  },
+  {
+    "id": "mannequin-full",
+    "domain": "3d",
+    "method": "PP-HumanSeg",
+    "scores": {
+      "hands": [
+        2,
+        2
+      ],
+      "feet": [
+        2,
+        2
+      ],
+      "body": [
+        1,
+        2
+      ],
+      "background": [
+        3,
+        4
+      ]
+    },
+    "area": 0.105642,
+    "state": "needs_review",
+    "reason": "missed_landmark"
+  },
+  {
+    "id": "mannequin-full",
+    "domain": "3d",
+    "method": "GrabCut",
+    "scores": {
+      "hands": [
+        2,
+        2
+      ],
+      "feet": [
+        2,
+        2
+      ],
+      "body": [
+        2,
+        2
+      ],
+      "background": [
+        1,
+        4
+      ]
+    },
+    "area": 0.878906,
+    "state": "needs_review",
+    "reason": "background_leak"
+  },
+  {
+    "id": "render-small",
+    "domain": "3d",
+    "method": "PP-HumanSeg",
+    "scores": {
+      "hands": [
+        0,
+        2
+      ],
+      "feet": [
+        0,
+        2
+      ],
+      "body": [
+        0,
+        1
+      ],
+      "background": [
+        3,
+        3
+      ]
+    },
+    "area": 0.0,
+    "state": "needs_review",
+    "reason": "empty"
+  },
+  {
+    "id": "render-small",
+    "domain": "3d",
+    "method": "GrabCut",
+    "scores": {
+      "hands": [
+        2,
+        2
+      ],
+      "feet": [
+        2,
+        2
+      ],
+      "body": [
+        1,
+        1
+      ],
+      "background": [
+        1,
+        3
+      ]
+    },
+    "area": 0.025217,
+    "state": "needs_review",
+    "reason": "background_leak"
+  },
+  {
+    "id": "coffee",
+    "domain": "photo",
+    "method": "PP-HumanSeg",
+    "scores": {
+      "background": [
+        1,
+        4
+      ]
+    },
+    "area": 0.275252,
+    "state": "needs_review",
+    "reason": "background_leak"
+  },
+  {
+    "id": "coffee",
+    "domain": "photo",
+    "method": "GrabCut",
+    "scores": {
+      "background": [
+        1,
+        4
+      ]
+    },
+    "area": 0.581389,
+    "state": "needs_review",
+    "reason": "background_leak"
+  }
+]

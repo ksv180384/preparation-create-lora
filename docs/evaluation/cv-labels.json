@@ -1,0 +1,191 @@
+[
+  {
+    "id": "astronaut",
+    "domain": "photo",
+    "sources": [
+      "astronaut"
+    ],
+    "visible_figures": 1,
+    "distinct_subjects": 1,
+    "expected": "review",
+    "note": "waist-up, helmet, hands partly outside frame"
+  },
+  {
+    "id": "camera",
+    "domain": "photo",
+    "sources": [
+      "camera"
+    ],
+    "visible_figures": 1,
+    "distinct_subjects": 1,
+    "expected": "review",
+    "note": "side view with face partly hidden by camera"
+  },
+  {
+    "id": "crew",
+    "domain": "photo",
+    "sources": [
+      "crew"
+    ],
+    "visible_figures": 3,
+    "distinct_subjects": 3,
+    "expected": "exclude",
+    "note": "three separate people, overlapping suits"
+  },
+  {
+    "id": "wiki",
+    "domain": "anime",
+    "sources": [
+      "wiki"
+    ],
+    "visible_figures": 1,
+    "distinct_subjects": 1,
+    "expected": "single",
+    "note": "full body, hair clips, hands, shoes"
+  },
+  {
+    "id": "cesium",
+    "domain": "3d",
+    "sources": [
+      "cesium"
+    ],
+    "visible_figures": 1,
+    "distinct_subjects": 1,
+    "expected": "review",
+    "note": "small suited moving figure"
+  },
+  {
+    "id": "rig",
+    "domain": "3d",
+    "sources": [
+      "rig"
+    ],
+    "visible_figures": 1,
+    "distinct_subjects": 1,
+    "expected": "review",
+    "note": "small faceless mannequin"
+  },
+  {
+    "id": "anime-pair",
+    "domain": "anime",
+    "sources": [
+      "wiki"
+    ],
+    "visible_figures": 2,
+    "distinct_subjects": 2,
+    "expected": "exclude",
+    "note": "two small figures in one composed scene"
+  },
+  {
+    "id": "anime-reflection",
+    "domain": "anime",
+    "sources": [
+      "wiki"
+    ],
+    "visible_figures": 2,
+    "distinct_subjects": 1,
+    "expected": "review",
+    "note": "mirrored copy, identity ambiguity"
+  },
+  {
+    "id": "anime-edge",
+    "domain": "anime",
+    "sources": [
+      "wiki"
+    ],
+    "visible_figures": 1,
+    "distinct_subjects": 1,
+    "expected": "review",
+    "note": "left and bottom clipped"
+  },
+  {
+    "id": "anime-occluded",
+    "domain": "anime",
+    "sources": [
+      "wiki"
+    ],
+    "visible_figures": 1,
+    "distinct_subjects": 1,
+    "expected": "review",
+    "note": "rectangular occluder across head and torso"
+  },
+  {
+    "id": "render-pair",
+    "domain": "3d",
+    "sources": [
+      "rig",
+      "cesium"
+    ],
+    "visible_figures": 2,
+    "distinct_subjects": 2,
+    "expected": "review",
+    "note": "two distinct models in split-screen collage"
+  },
+  {
+    "id": "render-small",
+    "domain": "3d",
+    "sources": [
+      "rig"
+    ],
+    "visible_figures": 1,
+    "distinct_subjects": 1,
+    "expected": "review",
+    "note": "tiny figure near lower-right corner"
+  },
+  {
+    "id": "coffee",
+    "domain": "photo",
+    "sources": [
+      "coffee"
+    ],
+    "visible_figures": 0,
+    "distinct_subjects": 0,
+    "expected": "review",
+    "note": "negative control, no depicted person"
+  },
+  {
+    "id": "photo-portrait",
+    "domain": "photo",
+    "sources": [
+      "astronaut"
+    ],
+    "visible_figures": 1,
+    "distinct_subjects": 1,
+    "expected": "review",
+    "note": "close crop, shoulders and head"
+  },
+  {
+    "id": "photo-collage",
+    "domain": "photo",
+    "sources": [
+      "astronaut",
+      "camera"
+    ],
+    "visible_figures": 2,
+    "distinct_subjects": 2,
+    "expected": "review",
+    "note": "separate portraits joined into a collage"
+  },
+  {
+    "id": "model-full",
+    "domain": "3d",
+    "sources": [
+      "cesium"
+    ],
+    "visible_figures": 1,
+    "distinct_subjects": 1,
+    "expected": "single",
+    "note": "enlarged low-resolution full body"
+  },
+  {
+    "id": "mannequin-full",
+    "domain": "3d",
+    "sources": [
+      "rig"
+    ],
+    "visible_figures": 1,
+    "distinct_subjects": 1,
+    "expected": "single",
+    "note": "enlarged mannequin without facial features"
+  }
+]

@@ -3,14 +3,35 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 export PCL_UID="$(id -u)" PCL_GID="$(id -g)"
+mkdir -p "${STUDIO_STORAGE_DIR:-./src/api/storage/app/studio}"/{originals,attempts,artifacts,staging,exports}
 cache_dir="${XDG_CACHE_HOME:-$HOME/.cache}/lora-dataset-studio"
 mkdir -p "$cache_dir/worker" "$cache_dir/composer" "$HOME/.npm"
 
 if [[ ! -f .env ]]; then
     (umask 077; sed "s/^DB_PASSWORD=$/DB_PASSWORD=$(openssl rand -hex 32)/" .env.example > .env)
 fi
+for secret in INTERNAL_API_TOKEN REALTIME_EVENT_TOKEN REALTIME_TICKET_SECRET; do
+    if grep -Eq "^$secret=.+[^[:space:]]" .env; then continue; fi
+    token=$(openssl rand -hex 32)
+    if grep -q "^$secret=" .env; then
+        sed -i "s/^$secret=.*/$secret=$token/" .env
+    else
+        printf '\n%s=%s\n' "$secret" "$token" >> .env
+    fi
+    unset token
+done
 if [[ ! -f src/api/.env ]]; then
     (umask 077; cp src/api/.env.example src/api/.env)
+fi
+yoloe_args=()
+if [[ -f src/worker/models/yoloe-26m-seg.pt ]]; then
+    (cd src/worker/models && echo '585f5ec9028fd358035da8d860c27c56be285a795cba2076fba536a4391c2c83  yoloe-26m-seg.pt' | sha256sum --check)
+    yoloe_args=(--extra yoloe)
+    nvidia_tool=$(command -v nvidia-smi || true)
+    if [[ -z "$nvidia_tool" && -x /usr/lib/wsl/lib/nvidia-smi ]]; then nvidia_tool=/usr/lib/wsl/lib/nvidia-smi; fi
+    if [[ "${YOLOE_DEVICE:-auto}" == cuda ]] || { [[ "${YOLOE_DEVICE:-auto}" == auto && -n "$nvidia_tool" ]] && "$nvidia_tool" -L >/dev/null 2>&1; }; then
+        export COMPOSE_FILE="${COMPOSE_FILE:-$PWD/docker-compose.yml}:$PWD/infra/docker/worker-cuda.yml"
+    fi
 fi
 php_run=(docker compose run --rm --no-deps -e COMPOSER_ROOT_VERSION=dev-main -e HOME=/tmp -e COMPOSER_CACHE_DIR=/cache -v "$cache_dir/composer:/cache" pcl-php)
 if ! docker image inspect preparation-create-loralocal-pcl-php >/dev/null 2>&1; then
@@ -18,13 +39,22 @@ if ! docker image inspect preparation-create-loralocal-pcl-php >/dev/null 2>&1; 
 fi
 "${php_run[@]}" php -d default_socket_timeout=7200 /usr/local/bin/composer install --prefer-dist --no-interaction --no-progress
 if ! grep -Eq '^APP_KEY=.+[^[:space:]]' src/api/.env; then
+    docker compose up -d --wait pcl-db
+    has_tables=$(docker compose exec -T pcl-db sh -ec 'exec psql -v ON_ERROR_STOP=1 -At -U "$POSTGRES_USER" "$POSTGRES_DB"' <<'SQL'
+SELECT EXISTS (SELECT 1 FROM pg_tables WHERE schemaname = 'public');
+SQL
+    )
+    if [[ "$has_tables" != f ]]; then
+        echo 'В существующей БД уже есть таблицы. Восстановите src/api/.env с исходным APP_KEY из резервной копии.' >&2
+        exit 1
+    fi
     "${php_run[@]}" php artisan key:generate --force
 fi
 
 node_image="node:$(cat .node-version)-bookworm-slim"
 for component in web realtime; do
     docker run --rm --user "$(id -u):$(id -g)" -v "$HOME/.npm:/npm-cache" -e npm_config_cache=/npm-cache \
-        -v "$PWD/src/$component:/app" -w /app "$node_image" \
+        -v "$PWD/src/$component:/app" -v "$PWD/template/assets:/template/assets:ro" -w /app "$node_image" \
         sh -ec 'npm ci --no-audit --no-fund && npm run build'
 done
 docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tools -v "$cache_dir/worker:/tools" \
@@ -33,9 +63,13 @@ docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tools -v "$cache_dir/worker:
         if [ ! -x /tools/uv-0.9.28/bin/uv ]; then
             python -m pip install --target /tools/uv-0.9.28 uv==0.9.28
         fi
-        /tools/uv-0.9.28/bin/uv sync --link-mode=copy --frozen --dev
-    '
+        /tools/uv-0.9.28/bin/uv sync --link-mode=copy --frozen --dev "$@"
+    ' sh "${yoloe_args[@]}"
 
 docker compose up -d --wait pcl-db
 "${php_run[@]}" php artisan migrate --force
-docker compose up -d --wait
+"${php_run[@]}" php artisan studio:prepare-images
+# Перезапускаем процессы с новой конфигурацией и кодом после миграций.
+docker compose up -d --wait --no-deps --force-recreate pcl-php pcl-realtime
+docker compose up -d --wait --no-deps --force-recreate pcl-nginx pcl-scheduler
+docker compose up -d --wait --no-deps --force-recreate pcl-app-worker pcl-worker pcl-outbox

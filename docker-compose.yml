@@ -5,6 +5,7 @@ x-php: &php
     context: .
     dockerfile: ./infra/docker/php.dockerfile
   environment:
+    DB_QUEUE_RETRY_AFTER: "960"
     DB_CONNECTION: pgsql
     DB_HOST: ${DB_HOST:-pcl-db}
     DB_PORT: ${DB_PORT:-5432}
@@ -12,9 +13,19 @@ x-php: &php
     DB_USERNAME: ${DB_USERNAME:?Set DB_USERNAME in .env}
     DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
     APP_DEBUG: "false"
+    INTERNAL_API_TOKEN: ${INTERNAL_API_TOKEN:-}
+    STUDIO_STORAGE_ROOT: /studio
+    STUDIO_COMFY_INPUT: ${COMFY_STUDIO_INPUT_DIR:+/comfy-studio/input}
+    STUDIO_COMFY_OUTPUT: ${COMFY_STUDIO_OUTPUT_DIR:+/comfy-studio/output}
+    REALTIME_EVENT_TOKEN: ${REALTIME_EVENT_TOKEN:-}
+    REALTIME_TICKET_SECRET: ${REALTIME_TICKET_SECRET:-}
     REALTIME_URL: http://pcl-realtime:3001
   volumes:
     - ./src/api:/var/www/pcl
+    - ./profiles:/studio-profiles:ro
+    - ${STUDIO_STORAGE_DIR:-./src/api/storage/app/studio}:/studio
+    - ${COMFY_STUDIO_INPUT_DIR:-unconfigured-comfy}:/comfy-studio/input
+    - ${COMFY_STUDIO_OUTPUT_DIR:-unconfigured-comfy}:/comfy-studio/output
     - ./infra/php/php.ini:/usr/local/etc/php/php.ini:ro
   networks: [pcl]
   depends_on:
@@ -44,7 +55,13 @@ services:
 
   pcl-app-worker:
     <<: *php
+    stop_grace_period: 16m
     command: php artisan queue:work database --sleep=2 --tries=1
+
+  pcl-outbox:
+    <<: *php
+    restart: unless-stopped
+    command: php artisan studio:listen-events
 
   pcl-scheduler:
     <<: *php
@@ -55,10 +72,13 @@ services:
     init: true
     user: node
     working_dir: /app
-    volumes: [./src/realtime:/app:ro]
+    volumes: [./src/realtime:/app:ro, ./contracts:/contracts:ro]
     environment:
       HOST: 0.0.0.0
       PORT: "3001"
+      CONTRACTS_DIR: /contracts
+      REALTIME_TICKET_SECRET: ${REALTIME_TICKET_SECRET:-}
+      REALTIME_EVENT_TOKEN: ${REALTIME_EVENT_TOKEN:-}
     command: node dist/server.js
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3001/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
@@ -68,14 +88,28 @@ services:
     networks: [pcl]
 
   pcl-worker:
+    stop_grace_period: 12m
     image: python:3.12.16-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64
     init: true
     working_dir: /app
-    user: "1000:1000"
-    volumes: [./src/worker:/app:ro]
+    user: "${PCL_UID:-1000}:${PCL_GID:-1000}"
+    read_only: true
+    tmpfs: [/tmp]
+    volumes:
+      - ./src/worker:/app:ro
+      - ./profiles/workflows:/studio-workflows:ro
+      - ${STUDIO_STORAGE_DIR:-./src/api/storage/app/studio}/originals:/studio/originals:ro
+      - ${STUDIO_STORAGE_DIR:-./src/api/storage/app/studio}/attempts:/studio/attempts
+      - ${STUDIO_STORAGE_DIR:-./src/api/storage/app/studio}/artifacts:/studio/artifacts:ro
     environment:
+      INTERNAL_API_TOKEN: ${INTERNAL_API_TOKEN:-}
       INTERNAL_API_URL: http://pcl-nginx:8081
       PYTHONDONTWRITEBYTECODE: "1"
+      HOME: /tmp
+      YOLO_CONFIG_DIR: /tmp
+      YOLOE_DEVICE: ${YOLOE_DEVICE:-auto}
+      YOLO_OFFLINE: "true"
+      YOLO_AUTOINSTALL: "false"
     command: .venv/bin/python -m worker
     depends_on:
       pcl-nginx:
@@ -103,4 +137,5 @@ networks:
   pcl:
 
 volumes:
+  unconfigured-comfy:
   pgdata:

@@ -1,0 +1,11 @@
+{
+  "item_id": "108c055a-c79d-4c09-8926-2a90b62fb659",
+  "attempt_id": "108c055a-c79d-4c09-8926-2a90b62fb659",
+  "lease_token": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+  "lease_expires_at": "2026-12-01T10:00:00Z",
+  "stage": "fixture",
+  "inputs": {},
+  "resource_class": "cpu",
+  "input_fingerprint": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "correlation_id": "108c055a-c79d-4c09-8926-2a90b62fb659"
+}

@@ -1,0 +1,26 @@
+{
+  "profile_id": "minimax-h3-image",
+  "revision": "1",
+  "task_kind": "text-to-image-lora",
+  "family": "MiniMax H3-Image",
+  "training_checkpoint": {"repo": "MiniMaxAI/MiniMax-H3-Image", "revision": null},
+  "inference_checkpoint": {"repo": "MiniMaxAI/MiniMax-H3-Image", "revision": null},
+  "trainer": null,
+  "status": "unverified",
+  "verified_at": null,
+  "sources": [
+    "https://huggingface.co/MiniMaxAI/MiniMax-H3-Image",
+    "https://github.com/modelscope/DiffSynth-Studio/blob/main/docs/en/Model_Details/MiniMax-H3-Image.md"
+  ],
+  "allowed_formats": ["png"],
+  "resolutions": [1024],
+  "dimension_multiple": 32,
+  "resize_policy": "fit-max-area",
+  "crop_policy": "manual",
+  "upscale_policy": "never",
+  "alpha_policy": null,
+  "caption_policy": "confirmed-nonempty-utf8",
+  "config_template_revision": null,
+  "validation_evidence": [],
+  "limitations": "Размеры подготовки основаны на примере обучения DiffSynth-Studio с площадью до 1 048 576 пикселей. Студия экспортирует изображения и подписи."
+}

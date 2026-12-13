@@ -1,0 +1,32 @@
+{
+  "profile_id": "flux2-klein-9b",
+  "revision": "1",
+  "task_kind": "text-to-image-lora",
+  "family": "FLUX.2 Klein 9B",
+  "training_checkpoint": {
+    "repo": "black-forest-labs/FLUX.2-klein-base-9B",
+    "revision": "8e4154e4c94c6eb08644d0761d404e1c28d325c2"
+  },
+  "inference_checkpoint": {
+    "repo": "black-forest-labs/FLUX.2-klein-9B",
+    "revision": "1498bcb8aaebb230bae82c34b02ecc4087beebac"
+  },
+  "trainer": null,
+  "status": "unverified",
+  "verified_at": null,
+  "sources": [
+    "https://huggingface.co/black-forest-labs/FLUX.2-klein-base-9B",
+    "https://huggingface.co/black-forest-labs/FLUX.2-klein-9B"
+  ],
+  "allowed_formats": [],
+  "resolutions": [],
+  "dimension_multiple": null,
+  "resize_policy": null,
+  "crop_policy": null,
+  "upscale_policy": "never",
+  "alpha_policy": null,
+  "caption_policy": null,
+  "config_template_revision": null,
+  "validation_evidence": [],
+  "limitations": "Базовая 9B для обучения, distilled для инференса. Проверка 4B к этому профилю неприменима."
+}
